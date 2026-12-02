@@ -2,10 +2,12 @@
 
 import { useState, useRef } from "react";
 import Image from "next/image";
-import { X, Upload, Loader2, Plus, Edit2, Trash2, Users, Images, ChevronDown, ChevronUp } from "lucide-react";
+import { X, Upload, Loader2, Plus, Edit2, Trash2, Users, Images, ChevronDown, ChevronUp, Eye } from "lucide-react";
 import { createTeamMember, updateTeamMember, deleteTeamMember } from "@/app/actions/team";
 import { R2PhotoPicker } from "@/components/R2PhotoPicker";
 import ActionDropdown from "@/components/ActionDropdown";
+import ConfirmDeleteModal from "@/components/ConfirmDeleteModal";
+import DetailModal from "@/components/DetailModal";
 
 interface TeamMember {
   id: string;
@@ -51,6 +53,10 @@ export default function TeamManagementClient({
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [pickerOpen, setPickerOpen] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState<TeamMember | null>(null);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+  const [selectedMember, setSelectedMember] = useState<TeamMember | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
 
   const resetForm = () => {
@@ -131,18 +137,22 @@ export default function TeamManagementClient({
     }
   };
 
-  const handleDelete = async (id: string) => {
-    if (!confirm("Are you sure you want to delete this team member?")) return;
-
+  const handleDelete = async () => {
+    if (!deleteTarget) return;
+    setDeleting(true);
+    setDeleteError(null);
     try {
-      const res = await deleteTeamMember(id);
+      const res = await deleteTeamMember(deleteTarget.id);
       if (res.success) {
-        setMembers(members.filter((m) => m.id !== id));
+        setMembers(members.filter((m) => m.id !== deleteTarget.id));
+        setDeleteTarget(null);
       } else {
         throw new Error(res.error || "Failed to delete");
       }
     } catch (e: any) {
-      alert(e.message);
+      setDeleteError(e.message || "Failed to delete team member");
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -385,7 +395,11 @@ export default function TeamManagementClient({
               {members
                 .sort((a, b) => a.order - b.order)
                 .map((member) => (
-                  <div key={member.id} className="p-6 flex items-start gap-6 hover:bg-slate-50/50 transition group">
+                  <div
+                    key={member.id}
+                    onClick={() => setSelectedMember(member)}
+                    className="p-6 flex items-start gap-6 hover:bg-slate-50/80 transition group cursor-pointer"
+                  >
                     <div className="relative w-20 h-20 rounded-full overflow-hidden flex-shrink-0 ring-4 ring-slate-100 group-hover:ring-emerald-100 transition">
                       <Image src={member.image || "/trekkers.png"} alt={member.name} fill sizes="80px" className="object-cover" />
                     </div>
@@ -395,8 +409,15 @@ export default function TeamManagementClient({
                           <h3 className="font-bold text-lg text-slate-900">{member.name}</h3>
                           <p className="text-emerald-600 font-semibold text-sm">{member.role}</p>
                         </div>
-                        <div className="flex gap-2">
+                        <div className="flex gap-2" onClick={(e) => e.stopPropagation()}>
                           <ActionDropdown>
+                            <button
+                              onClick={() => setSelectedMember(member)}
+                              className="w-full flex items-center gap-2 px-3 py-2 text-sm text-slate-700 hover:bg-slate-100 rounded-lg transition-colors text-left"
+                              title="View"
+                            >
+                              <Eye className="w-4 h-4" /> View
+                            </button>
                             <button
                               onClick={() => startEdit(member)}
                               className="w-full flex items-center gap-2 px-3 py-2 text-sm text-slate-700 hover:bg-emerald-50 hover:text-emerald-700 rounded-lg transition-colors text-left"
@@ -405,7 +426,10 @@ export default function TeamManagementClient({
                               <Edit2 className="w-4 h-4" /> Edit
                             </button>
                             <button
-                              onClick={() => handleDelete(member.id)}
+                              onClick={() => {
+                                setDeleteError(null);
+                                setDeleteTarget(member);
+                              }}
                               className="w-full flex items-center gap-2 px-3 py-2 text-sm text-slate-700 hover:bg-red-50 hover:text-red-700 rounded-lg transition-colors text-left"
                               title="Delete"
                             >
@@ -425,6 +449,91 @@ export default function TeamManagementClient({
           )
         )}
       </div>
+
+      <ConfirmDeleteModal
+        open={Boolean(deleteTarget)}
+        title="Delete Team Member?"
+        itemName={deleteTarget?.name}
+        description="This will permanently remove this team member."
+        deleting={deleting}
+        error={deleteError}
+        onConfirm={handleDelete}
+        onClose={() => setDeleteTarget(null)}
+      />
+
+      <DetailModal
+        open={Boolean(selectedMember)}
+        onClose={() => setSelectedMember(null)}
+        title={selectedMember?.name || ""}
+        subtitle={selectedMember ? `${selectedMember.role} • Order: ${selectedMember.order}` : undefined}
+        footer={
+          selectedMember ? (
+            <>
+              <button
+                type="button"
+                onClick={() => {
+                  const m = selectedMember;
+                  setSelectedMember(null);
+                  startEdit(m);
+                }}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-emerald-50 text-emerald-700 text-xs font-bold rounded-xl border border-emerald-100 hover:bg-emerald-100 transition"
+              >
+                <Edit2 className="w-3.5 h-3.5" />
+                Edit Member
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const m = selectedMember;
+                  setSelectedMember(null);
+                  setDeleteError(null);
+                  setDeleteTarget(m);
+                }}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-red-50 text-red-600 text-xs font-bold rounded-xl border border-red-100 hover:bg-red-100 transition"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+                Delete
+              </button>
+              <button
+                type="button"
+                onClick={() => setSelectedMember(null)}
+                className="px-4 py-2 border border-slate-200 text-slate-600 font-semibold rounded-xl hover:bg-slate-100 transition text-xs"
+              >
+                Close
+              </button>
+            </>
+          ) : undefined
+        }
+      >
+        {selectedMember && (
+          <>
+            <div className="flex items-center gap-4">
+              <div className="relative w-20 h-20 rounded-full overflow-hidden flex-shrink-0 ring-4 ring-emerald-50">
+                <Image
+                  src={selectedMember.image || "/trekkers.png"}
+                  alt={selectedMember.name}
+                  fill
+                  sizes="80px"
+                  className="object-cover"
+                />
+              </div>
+              <div>
+                <p className="font-bold text-slate-900 text-base">{selectedMember.name}</p>
+                <p className="text-emerald-600 font-semibold text-sm">{selectedMember.role}</p>
+                <p className="text-xs text-slate-400 mt-1">Display Order: {selectedMember.order}</p>
+              </div>
+            </div>
+            <div>
+              <p className="text-xs text-slate-400 font-semibold uppercase tracking-wider mb-2">
+                Bio
+              </p>
+              <div className="bg-slate-50 border border-slate-100 rounded-xl p-4 text-sm text-slate-700 leading-relaxed whitespace-pre-wrap break-words">
+                {selectedMember.bio}
+              </div>
+            </div>
+          </>
+        )}
+      </DetailModal>
     </div>
   );
 }

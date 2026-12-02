@@ -1,7 +1,5 @@
 import AdminSettingsClient from "./AdminSettingsClient";
 import AdminNav from "@/components/AdminNav";
-import { logout } from "@/app/actions/auth";
-import { LogOut } from "lucide-react";
 import AdminHeaderActions from "@/components/AdminHeaderActions";
 
 export const dynamic = "force-dynamic";

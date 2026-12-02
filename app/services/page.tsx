@@ -118,12 +118,12 @@ export default async function ServicesPage() {
         <div className="container mx-auto px-4">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-10">
             {/* Trekking & Hiking (Special) */}
-            <Link href={trekkingService.href}>
+            <Link href={trekkingService.href} className="block h-full">
               <div className="group flex flex-col sm:flex-row gap-7 p-8 rounded-3xl border border-slate-100 hover:shadow-xl transition-all bg-white h-full">
                 <div className={`flex-shrink-0 w-16 h-16 rounded-2xl ${trekkingService.color} flex items-center justify-center shadow-lg group-hover:scale-110 transition-transform`}>
                   <trekkingService.icon className="w-8 h-8 text-white" />
                 </div>
-                <div className="flex-1">
+                <div className="flex-1 flex flex-col">
                   <div className="flex items-start justify-between mb-3 flex-wrap gap-2">
                     <h2 className="text-2xl font-bold text-slate-900 group-hover:text-emerald-600 transition-colors">
                       {trekkingService.title}
@@ -132,8 +132,8 @@ export default async function ServicesPage() {
                       {trekkingService.price}
                     </span>
                   </div>
-                  <p className="text-slate-500 mb-6 leading-relaxed">{trekkingService.description}</p>
-                  <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  <p className="text-slate-500 mb-6 leading-relaxed line-clamp-3">{trekkingService.description}</p>
+                  <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-auto">
                     {trekkingService.features.map((f) => (
                       <li key={f} className="flex items-center gap-2 text-sm text-slate-600">
                         <CheckCircle2 className="w-4 h-4 text-emerald-500 flex-shrink-0" />
@@ -149,19 +149,19 @@ export default async function ServicesPage() {
             {dynamicCategories.map((cat) => {
               const Icon = iconMap[cat.name] || Briefcase;
               return (
-                <Link key={cat.id} href={`/services/${cat.slug}`}>
+                <Link key={cat.id} href={`/services/${cat.slug}`} className="block h-full">
                   <div className="group flex flex-col sm:flex-row gap-7 p-8 rounded-3xl border border-slate-100 hover:shadow-xl transition-all bg-white h-full">
                     <div className="flex-shrink-0 w-16 h-16 rounded-2xl bg-emerald-500 flex items-center justify-center shadow-lg group-hover:scale-110 transition-transform">
                       <Icon className="w-8 h-8 text-white" />
                     </div>
-                    <div className="flex-1">
+                    <div className="flex-1 flex flex-col">
                       <div className="flex items-start justify-between mb-3">
                         <h2 className="text-2xl font-bold text-slate-900 group-hover:text-emerald-600 transition-colors">
                           {cat.name}
                         </h2>
                       </div>
                       <p className="text-slate-500 mb-6 leading-relaxed line-clamp-3">{cat.description}</p>
-                      <div className="flex items-center text-emerald-600 font-bold text-sm gap-1">
+                      <div className="flex items-center text-emerald-600 font-bold text-sm gap-1 mt-auto">
                         View Packages <ArrowRight className="w-4 h-4" />
                       </div>
                     </div>

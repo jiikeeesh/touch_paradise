@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
-import { logout } from "@/app/actions/auth";
-import { LogOut, Video } from "lucide-react";
+import { Video } from "lucide-react";
 import AdminVideosClient from "@/app/admin/AdminVideosClient";
 import AdminNav from "@/components/AdminNav";
 import AdminHeaderActions from "@/components/AdminHeaderActions";

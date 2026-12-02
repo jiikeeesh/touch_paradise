@@ -100,9 +100,9 @@ export default async function ServiceCategoryPage({ params }: Props) {
                   <Link
                     key={svc.id}
                     href={`/services/${category.slug}/${svc.slug}`}
-                    className="group bg-white rounded-3xl overflow-hidden border border-slate-100 hover:shadow-xl transition-all block"
+                    className="group bg-white rounded-3xl overflow-hidden border border-slate-100 hover:shadow-xl transition-all flex flex-col h-full"
                   >
-                    <div className="relative h-64">
+                    <div className="relative h-64 flex-shrink-0">
                       {firstImg ? (
                         <Image
                           src={firstImg}
@@ -119,14 +119,14 @@ export default async function ServiceCategoryPage({ params }: Props) {
                         ${svc.price.toLocaleString()}
                       </div>
                     </div>
-                    <div className="p-6">
-                      <h3 className="text-xl font-bold text-slate-900 group-hover:text-emerald-600 transition-colors mb-3">
+                    <div className="p-6 flex flex-col flex-1">
+                      <h3 className="text-xl font-bold text-slate-900 group-hover:text-emerald-600 transition-colors mb-3 line-clamp-2">
                         {svc.title}
                       </h3>
                       <p className="text-slate-500 text-sm mb-6 line-clamp-2">
                         {svc.description}
                       </p>
-                      <div className="flex items-center justify-between pt-4 border-t border-slate-50">
+                      <div className="flex items-center justify-between pt-4 border-t border-slate-50 mt-auto">
                         <div className="flex items-center gap-4 text-xs font-medium text-slate-400">
                            {svc.durationDays && (
                              <span className="flex items-center gap-1.5">

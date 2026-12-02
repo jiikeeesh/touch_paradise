@@ -3,7 +3,7 @@ import Image from "next/image";
 import { ArrowRight, AlertTriangle } from "lucide-react";
 import PageLayout from "@/components/PageLayout";
 import { prisma } from "@/lib/prisma";
-import { getActiveNotices, isSlugClosed, getNoticeForSlug, getGlobalNotices } from "@/lib/noticeHelpers";
+import { getActiveNotices, getNoticeForSlug, getGlobalNotices } from "@/lib/noticeHelpers";
 
 export const dynamic = "force-dynamic";
 
@@ -131,7 +131,7 @@ export default async function TreksPage() {
                   <a
                     href={`/treks/${region.slug}`}
                     key={region.id}
-                    className={`group bg-white rounded-3xl overflow-hidden border transition-all block relative ${
+                    className={`group bg-white rounded-3xl overflow-hidden border transition-all flex flex-col h-full relative ${
                       isClosed
                         ? "border-red-200 hover:shadow-xl hover:shadow-red-100"
                         : isAdvisory
@@ -139,7 +139,7 @@ export default async function TreksPage() {
                         : "border-slate-100 hover:shadow-xl hover:shadow-slate-200"
                     }`}
                   >
-                    <div className="relative h-72 overflow-hidden">
+                    <div className="relative h-72 overflow-hidden flex-shrink-0">
                       <Image
                         src={region.image || "/hero.png"}
                         alt={`${region.name} Region`}
@@ -186,7 +186,7 @@ export default async function TreksPage() {
 
                     {/* Inline info strip — red for closure, amber for advisory */}
                     {notice && (
-                      <div className={`border-t px-5 py-3 flex items-center gap-2 ${
+                      <div className={`border-t px-5 py-3 flex items-center gap-2 flex-1 ${
                         isClosed ? "bg-red-50 border-red-100" : "bg-amber-50 border-amber-100"
                       }`}>
                         <AlertTriangle className={`w-3.5 h-3.5 flex-shrink-0 ${isClosed ? "text-red-500" : "text-amber-500"}`} />

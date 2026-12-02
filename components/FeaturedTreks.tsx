@@ -87,15 +87,15 @@ const FeaturedTreks = () => {
               : "/treks";
 
             return (
-              <Link href={trekLink} key={trek.title} className="block">
+              <Link href={trekLink} key={trek.title} className="block h-full">
                 <motion.div
                   initial={{ opacity: 0, y: 30 }}
                   whileInView={{ opacity: 1, y: 0 }}
                   transition={{ delay: index * 0.1, duration: 0.5 }}
                   viewport={{ once: true }}
-                  className="group bg-slate-50 rounded-3xl overflow-hidden border border-slate-100 hover:shadow-2xl hover:shadow-emerald-900/5 transition-all h-full"
+                  className="group bg-slate-50 rounded-3xl overflow-hidden border border-slate-100 hover:shadow-2xl hover:shadow-emerald-900/5 transition-all h-full flex flex-col"
                 >
-                  <div className="relative h-64 overflow-hidden">
+                  <div className="relative h-64 overflow-hidden flex-shrink-0">
                     <Image
                       src={trek.image}
                       alt={trek.title}
@@ -110,7 +110,7 @@ const FeaturedTreks = () => {
                     </div>
                   </div>
                   
-                  <div className="p-8">
+                  <div className="p-8 flex flex-col flex-1">
                     <h3 className="text-2xl font-bold text-slate-900 mb-3 group-hover:text-emerald-600 transition-colors">
                       {trek.title}
                     </h3>
@@ -118,7 +118,7 @@ const FeaturedTreks = () => {
                       {trek.description}
                     </p>
                     
-                    <div className="grid grid-cols-3 gap-4 pt-6 border-t border-slate-200">
+                    <div className="grid grid-cols-3 gap-4 pt-6 border-t border-slate-200 mt-auto">
                       <div className="flex flex-col gap-1">
                         <div className="flex items-center gap-1.5 text-slate-400">
                           <Clock className="w-3.5 h-3.5" />

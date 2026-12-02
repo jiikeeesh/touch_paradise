@@ -1,6 +1,4 @@
 import type { Metadata } from "next";
-import { logout } from "@/app/actions/auth";
-import { LogOut, Mountain, Mail, Briefcase, Users } from "lucide-react";
 import AdminTreksClient from "./AdminTreksClient";
 import AdminNav from "@/components/AdminNav";
 import AdminHeaderActions from "@/components/AdminHeaderActions";

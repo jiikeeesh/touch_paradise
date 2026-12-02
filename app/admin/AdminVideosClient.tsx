@@ -12,6 +12,7 @@ import {
   Loader2,
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
+import ConfirmDeleteModal from "@/components/ConfirmDeleteModal";
 
 interface Video {
   id: string;
@@ -38,6 +39,11 @@ export default function AdminVideosClient() {
   const [editTitle, setEditTitle] = useState("");
   const [editLocation, setEditLocation] = useState("");
   const [saving, setSaving] = useState(false);
+
+  // ── Delete modal ──────────────────────────────────────────────
+  const [deleteTarget, setDeleteTarget] = useState<Video | null>(null);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
 
   const fetchVideos = async () => {
     try {
@@ -106,13 +112,23 @@ export default function AdminVideosClient() {
   };
 
   // ── Delete ────────────────────────────────────────────────────
-  const handleDelete = async (id: string, t: string) => {
-    if (!confirm(`Delete "${t}"?`)) return;
+  const handleDelete = async () => {
+    if (!deleteTarget) return;
+    setDeleting(true);
+    setDeleteError(null);
     try {
-      const res = await fetch(`/api/videos/${id}`, { method: "DELETE" });
-      if (res.ok) fetchVideos();
+      const res = await fetch(`/api/videos/${deleteTarget.id}`, { method: "DELETE" });
+      if (res.ok) {
+        setDeleteTarget(null);
+        fetchVideos();
+      } else {
+        setDeleteError("Failed to delete video");
+      }
     } catch (err) {
       console.error("Failed to delete video", err);
+      setDeleteError("Failed to delete video");
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -178,7 +194,10 @@ export default function AdminVideosClient() {
                     <Pencil className="w-4 h-4" />
                   </button>
                   <button
-                    onClick={() => handleDelete(video.id, video.title)}
+                    onClick={() => {
+                      setDeleteError(null);
+                      setDeleteTarget(video);
+                    }}
                     className="bg-red-500 hover:bg-red-600 text-white p-2 rounded-full shadow-lg"
                     title="Delete Video"
                   >
@@ -334,6 +353,17 @@ export default function AdminVideosClient() {
           </motion.div>
         )}
       </AnimatePresence>
+
+      <ConfirmDeleteModal
+        open={Boolean(deleteTarget)}
+        title="Delete Video?"
+        itemName={deleteTarget?.title}
+        description="This will permanently remove this video from the timeline."
+        deleting={deleting}
+        error={deleteError}
+        onConfirm={handleDelete}
+        onClose={() => setDeleteTarget(null)}
+      />
     </div>
   );
 }

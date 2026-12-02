@@ -1,9 +1,11 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { Star, Trash2, CheckCircle, XCircle, Eye, EyeOff } from "lucide-react";
+import { Star, Trash2, CheckCircle, Eye, EyeOff } from "lucide-react";
 import { deleteReview, toggleReviewApproval } from "@/app/actions/review";
 import Image from "next/image";
+import ConfirmDeleteModal from "@/components/ConfirmDeleteModal";
+import DetailModal from "@/components/DetailModal";
 
 interface Review {
   id: string;
@@ -40,14 +42,28 @@ export default function AdminReviewsClient({ initialReviews }: Props) {
   const [reviews, setReviews] = useState<Review[]>(initialReviews);
   const [isPending, startTransition] = useTransition();
   const [filter, setFilter] = useState<"all" | "pending" | "approved">("all");
+  const [deleteTarget, setDeleteTarget] = useState<Review | null>(null);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+  const [selectedReview, setSelectedReview] = useState<Review | null>(null);
 
-  const handleDelete = (id: string) => {
-    startTransition(async () => {
-      const result = await deleteReview(id);
+  const handleDelete = async () => {
+    if (!deleteTarget) return;
+    setDeleting(true);
+    setDeleteError(null);
+    try {
+      const result = await deleteReview(deleteTarget.id);
       if (result.success) {
-        setReviews((prev) => prev.filter((r) => r.id !== id));
+        setReviews((prev) => prev.filter((r) => r.id !== deleteTarget.id));
+        setDeleteTarget(null);
+      } else {
+        setDeleteError("Failed to delete review");
       }
-    });
+    } catch {
+      setDeleteError("Failed to delete review");
+    } finally {
+      setDeleting(false);
+    }
   };
 
   const handleToggle = (id: string, current: boolean) => {
@@ -114,7 +130,8 @@ export default function AdminReviewsClient({ initialReviews }: Props) {
           {filtered.map((r) => (
             <div
               key={r.id}
-              className={`bg-white rounded-2xl border shadow-sm overflow-hidden transition ${
+              onClick={() => setSelectedReview(r)}
+              className={`bg-white rounded-2xl border shadow-sm overflow-hidden transition cursor-pointer hover:shadow-md ${
                 r.approved ? "border-emerald-100" : "border-amber-100"
               }`}
             >
@@ -176,9 +193,12 @@ export default function AdminReviewsClient({ initialReviews }: Props) {
                     {r.title && (
                       <p className="font-semibold text-slate-800 mb-1">{r.title}</p>
                     )}
-                    <p className="text-sm text-slate-600 leading-relaxed line-clamp-3 hover:line-clamp-none transition-all">
+                    <p className="text-sm text-slate-600 leading-relaxed line-clamp-3">
                       {r.review}
                     </p>
+                    <span className="inline-block mt-1 text-xs font-semibold text-emerald-600">
+                      Click to read full review →
+                    </span>
 
                     <p className="text-xs text-slate-400 mt-2">
                       📧 {r.email}
@@ -186,7 +206,19 @@ export default function AdminReviewsClient({ initialReviews }: Props) {
                   </div>
 
                   {/* Actions */}
-                  <div className="flex sm:flex-col gap-2 flex-shrink-0">
+                  <div
+                    className="flex sm:flex-col gap-2 flex-shrink-0"
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    <button
+                      type="button"
+                      onClick={() => setSelectedReview(r)}
+                      title="View full review"
+                      className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200 border border-slate-200 text-xs font-bold transition"
+                    >
+                      <Eye className="w-3.5 h-3.5" />
+                      View
+                    </button>
                     <button
                       onClick={() => handleToggle(r.id, r.approved)}
                       disabled={isPending}
@@ -210,7 +242,10 @@ export default function AdminReviewsClient({ initialReviews }: Props) {
                       )}
                     </button>
                     <button
-                      onClick={() => handleDelete(r.id)}
+                      onClick={() => {
+                        setDeleteError(null);
+                        setDeleteTarget(r);
+                      }}
                       disabled={isPending}
                       title="Delete review"
                       className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-red-50 text-red-600 hover:bg-red-100 border border-red-100 text-xs font-bold transition"
@@ -225,6 +260,142 @@ export default function AdminReviewsClient({ initialReviews }: Props) {
           ))}
         </div>
       )}
+
+      <ConfirmDeleteModal
+        open={Boolean(deleteTarget)}
+        title="Delete Review?"
+        itemName={deleteTarget ? `${deleteTarget.name} — ${deleteTarget.title}` : undefined}
+        description="This will permanently remove this review."
+        deleting={deleting}
+        error={deleteError}
+        onConfirm={handleDelete}
+        onClose={() => setDeleteTarget(null)}
+      />
+
+      <DetailModal
+        open={Boolean(selectedReview)}
+        onClose={() => setSelectedReview(null)}
+        title={selectedReview?.name || ""}
+        subtitle={
+          selectedReview
+            ? `${selectedReview.country ? `${selectedReview.country} • ` : ""}${new Date(
+                selectedReview.createdAt
+              ).toLocaleDateString("en-US", {
+                year: "numeric",
+                month: "short",
+                day: "numeric",
+              })}`
+            : undefined
+        }
+        headerBadge={
+          selectedReview ? (
+            <span
+              className={`text-xs font-bold px-2.5 py-0.5 rounded-full ${
+                selectedReview.approved
+                  ? "bg-emerald-50 text-emerald-700 border border-emerald-100"
+                  : "bg-amber-50 text-amber-700 border border-amber-100"
+              }`}
+            >
+              {selectedReview.approved ? "✓ Approved" : "⏳ Pending"}
+            </span>
+          ) : undefined
+        }
+        footer={
+          selectedReview ? (
+            <>
+              <button
+                type="button"
+                onClick={() => {
+                  const current = selectedReview;
+                  handleToggle(current.id, current.approved);
+                  setSelectedReview({ ...current, approved: !current.approved });
+                }}
+                disabled={isPending}
+                className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold transition ${
+                  selectedReview.approved
+                    ? "bg-slate-100 text-slate-600 hover:bg-slate-200"
+                    : "bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-100"
+                }`}
+              >
+                {selectedReview.approved ? (
+                  <>
+                    <EyeOff className="w-3.5 h-3.5" />
+                    Unapprove
+                  </>
+                ) : (
+                  <>
+                    <CheckCircle className="w-3.5 h-3.5" />
+                    Approve
+                  </>
+                )}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const target = selectedReview;
+                  setSelectedReview(null);
+                  setDeleteError(null);
+                  setDeleteTarget(target);
+                }}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-red-50 text-red-600 hover:bg-red-100 border border-red-100 text-xs font-bold transition"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+                Delete
+              </button>
+              <button
+                type="button"
+                onClick={() => setSelectedReview(null)}
+                className="px-4 py-2 border border-slate-200 text-slate-600 font-semibold rounded-xl hover:bg-slate-100 transition text-xs"
+              >
+                Close
+              </button>
+            </>
+          ) : undefined
+        }
+      >
+        {selectedReview && (
+          <>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-3">
+                {selectedReview.photoUrl ? (
+                  <div className="relative w-12 h-12 rounded-full overflow-hidden border-2 border-emerald-100">
+                    <Image
+                      src={selectedReview.photoUrl}
+                      alt={selectedReview.name}
+                      fill
+                      className="object-cover"
+                    />
+                  </div>
+                ) : (
+                  <div className="w-12 h-12 rounded-full bg-emerald-100 flex items-center justify-center text-emerald-700 font-bold text-lg">
+                    {selectedReview.name[0]}
+                  </div>
+                )}
+                <div>
+                  <StarDisplay rating={selectedReview.rating} />
+                  <p className="text-xs text-slate-400 mt-1">{selectedReview.email}</p>
+                </div>
+              </div>
+              {selectedReview.trip && (
+                <div className="inline-flex items-center gap-1 bg-emerald-50 text-emerald-700 text-xs font-medium px-3 py-1 rounded-full border border-emerald-100">
+                  {selectedReview.trip}
+                </div>
+              )}
+            </div>
+
+            <div>
+              {selectedReview.title && (
+                <h4 className="font-bold text-slate-900 text-base mb-2">
+                  {selectedReview.title}
+                </h4>
+              )}
+              <div className="bg-slate-50 border border-slate-100 rounded-xl p-4 text-sm text-slate-700 leading-relaxed whitespace-pre-wrap break-words">
+                {selectedReview.review}
+              </div>
+            </div>
+          </>
+        )}
+      </DetailModal>
     </div>
   );
 }

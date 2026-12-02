@@ -5,7 +5,6 @@ import {
   CircleDollarSign,
   Calendar,
   Share2,
-  ArrowRight,
   ChevronRight,
   Info,
   Camera,

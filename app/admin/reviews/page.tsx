@@ -1,15 +1,5 @@
 import { prisma } from "@/lib/prisma";
-import {
-  Mail,
-  Star,
-  LogOut,
-  Mountain,
-  Briefcase,
-  Users,
-  ChevronLeft,
-  MessageSquare,
-} from "lucide-react";
-import { logout } from "@/app/actions/auth";
+import { ChevronLeft } from "lucide-react";
 import Link from "next/link";
 import AdminNav from "@/components/AdminNav";
 import AdminReviewsClient from "./AdminReviewsClient";

@@ -1,6 +1,4 @@
 import type { Metadata } from "next";
-import { logout } from "@/app/actions/auth";
-import { LogOut, Users, Mail, Mountain, Briefcase } from "lucide-react";
 import TeamManagementClient from "./TeamManagementClient";
 import AdminNav from "@/components/AdminNav";
 import { getTeamMembers } from "@/app/actions/team";

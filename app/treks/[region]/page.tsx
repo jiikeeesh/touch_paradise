@@ -6,7 +6,7 @@ import TrekAdvisoryBanner from "@/components/TrekAdvisoryBanner";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
-import { getActiveNotices, getNoticeForSlug, isSlugClosed } from "@/lib/noticeHelpers";
+import { getActiveNotices, getNoticeForSlug } from "@/lib/noticeHelpers";
 
 // generateStaticParams pre-renders all known region slugs at build time.
 // This prevents the streaming/noindex issue where notFound() mid-stream causes
@@ -241,13 +241,13 @@ export default async function RegionPage({ params }: Props) {
                 return (
                   <div
                     key={trek.id}
-                    className={`group bg-white rounded-3xl overflow-hidden border transition-all ${
+                    className={`group bg-white rounded-3xl overflow-hidden border transition-all flex flex-col h-full ${
                       trekAffected
                         ? "border-red-200 opacity-95"
                         : "border-slate-100 hover:shadow-xl hover:shadow-slate-200"
                     }`}
                   >
-                    <div className="relative h-60 overflow-hidden">
+                    <div className="relative h-60 overflow-hidden flex-shrink-0">
                       <Image
                         src={firstImage}
                         alt={trek.title}
@@ -282,7 +282,7 @@ export default async function RegionPage({ params }: Props) {
                       </span>
                     </div>
 
-                    <div className="p-7">
+                    <div className="p-7 flex flex-col flex-1">
                       <p className="text-xs font-bold text-emerald-600 uppercase tracking-widest mb-2">
                         {trek.region.name}
                       </p>
@@ -309,6 +309,7 @@ export default async function RegionPage({ params }: Props) {
                         </div>
                       )}
 
+                      <div className="mt-auto">
                       <div className="grid grid-cols-3 gap-3 pt-5 border-t border-slate-100 mb-6">
                         <div>
                           <div className="flex items-center gap-1 text-slate-500 mb-1">
@@ -371,6 +372,7 @@ export default async function RegionPage({ params }: Props) {
                           <ArrowRight className="w-4 h-4 group-hover/btn:translate-x-1 transition-transform" />
                         </Link>
                       )}
+                      </div>
                     </div>
                   </div>
                 );
