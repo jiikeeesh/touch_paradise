@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { Star, Trash2, CheckCircle, Eye, EyeOff } from "lucide-react";
+import { Star, Trash2, CheckCircle, Eye, EyeOff, ExternalLink } from "lucide-react";
 import { deleteReview, toggleReviewApproval } from "@/app/actions/review";
 import Image from "next/image";
 import ConfirmDeleteModal from "@/components/ConfirmDeleteModal";
@@ -88,27 +88,39 @@ export default function AdminReviewsClient({ initialReviews }: Props) {
 
   return (
     <div>
-      {/* Filter bar */}
-      <div className="flex items-center gap-2 mb-6 flex-wrap">
-        {(
-          [
-            { key: "all", label: `All (${reviews.length})` },
-            { key: "pending", label: `Pending (${pendingCount})` },
-            { key: "approved", label: `Approved (${approvedCount})` },
-          ] as const
-        ).map(({ key, label }) => (
-          <button
-            key={key}
-            onClick={() => setFilter(key)}
-            className={`px-4 py-1.5 rounded-lg text-sm font-medium transition ${
-              filter === key
-                ? "bg-emerald-600 text-white shadow-sm"
-                : "bg-white border border-slate-200 text-slate-600 hover:bg-slate-50"
-            }`}
-          >
-            {label}
-          </button>
-        ))}
+      {/* Filter bar + Review Site button */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
+        <div className="flex items-center gap-2 flex-wrap">
+          {(
+            [
+              { key: "all", label: `All (${reviews.length})` },
+              { key: "pending", label: `Pending (${pendingCount})` },
+              { key: "approved", label: `Approved (${approvedCount})` },
+            ] as const
+          ).map(({ key, label }) => (
+            <button
+              key={key}
+              onClick={() => setFilter(key)}
+              className={`px-4 py-1.5 rounded-lg text-sm font-medium transition ${
+                filter === key
+                  ? "bg-emerald-600 text-white shadow-sm"
+                  : "bg-white border border-slate-200 text-slate-600 hover:bg-slate-50"
+              }`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+
+        <a
+          href="/reviews"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl bg-emerald-600 text-white text-sm font-semibold hover:bg-emerald-700 transition shadow-sm self-start sm:self-auto"
+        >
+          <ExternalLink className="w-4 h-4" />
+          Open Review Site
+        </a>
       </div>
 
       {filtered.length === 0 ? (

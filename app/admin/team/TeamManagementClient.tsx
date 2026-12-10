@@ -2,12 +2,15 @@
 
 import { useState, useRef } from "react";
 import Image from "next/image";
-import { X, Upload, Loader2, Plus, Edit2, Trash2, Users, Images, ChevronDown, ChevronUp, Eye } from "lucide-react";
+import { X, Upload, Loader2, Plus, Edit2, Trash2, Users, Images, ChevronDown, ChevronUp, Eye, ClipboardList } from "lucide-react";
 import { createTeamMember, updateTeamMember, deleteTeamMember } from "@/app/actions/team";
 import { R2PhotoPicker } from "@/components/R2PhotoPicker";
 import ActionDropdown from "@/components/ActionDropdown";
 import ConfirmDeleteModal from "@/components/ConfirmDeleteModal";
 import DetailModal from "@/components/DetailModal";
+import AdminInterviewsClient, {
+  type InterviewApplication,
+} from "@/app/admin/interviews/AdminInterviewsClient";
 
 interface TeamMember {
   id: string;
@@ -23,14 +26,6 @@ const inputCls =
 const textareaCls =
   "w-full border border-slate-200 bg-white text-slate-900 placeholder:text-slate-400 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 resize-none";
 
-interface InterviewApplication {
-  id: string;
-  name: string;
-  position: string;
-  experience: string;
-  message: string;
-}
-
 export default function TeamManagementClient({ 
   initialMembers, 
   interviews = [] 
@@ -39,9 +34,12 @@ export default function TeamManagementClient({
   interviews?: InterviewApplication[]
 }) {
   const [members, setMembers] = useState(initialMembers);
+  const [interviewList, setInterviewList] = useState<InterviewApplication[]>(interviews);
   const [editingMember, setEditingMember] = useState<TeamMember | null>(null);
   const [isAdding, setIsAdding] = useState(false);
   const [showMembers, setShowMembers] = useState(true);
+  const [showInterviews, setShowInterviews] = useState(true);
+  const formContainerRef = useRef<HTMLDivElement>(null);
 
   const [name, setName] = useState("");
   const [role, setRole] = useState("");
@@ -78,6 +76,27 @@ export default function TeamManagementClient({
     setImage(member.image);
     setOrder(String(member.order));
     setIsAdding(true);
+    setTimeout(() => {
+      formContainerRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }, 50);
+  };
+
+  const handleImportCandidate = (candidate: InterviewApplication) => {
+    setEditingMember(null);
+    setName(candidate.name);
+    setRole(candidate.position);
+    setBio(
+      candidate.experience
+        ? `Experience: ${candidate.experience}\n\n${candidate.message}`
+        : candidate.message
+    );
+    setImage("");
+    setOrder(String(members.length));
+    setError("");
+    setIsAdding(true);
+    setTimeout(() => {
+      formContainerRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }, 50);
   };
 
   const handleUpload = async (file: File) => {
@@ -98,8 +117,8 @@ export default function TeamManagementClient({
 
       const blob = await res.json();
       setImage(blob.url);
-    } catch (e: any) {
-      setError(e.message || "Upload failed");
+    } catch (e: unknown) {
+      setError(e instanceof Error ? e.message : "Upload failed");
     } finally {
       setUploading(false);
     }
@@ -130,8 +149,8 @@ export default function TeamManagementClient({
           throw new Error(res.error || "Failed to create member");
         }
       }
-    } catch (e: any) {
-      setError(e.message || "Failed to save");
+    } catch (e: unknown) {
+      setError(e instanceof Error ? e.message : "Failed to save");
     } finally {
       setSaving(false);
     }
@@ -149,8 +168,8 @@ export default function TeamManagementClient({
       } else {
         throw new Error(res.error || "Failed to delete");
       }
-    } catch (e: any) {
-      setDeleteError(e.message || "Failed to delete team member");
+    } catch (e: unknown) {
+      setDeleteError(e instanceof Error ? e.message : "Failed to delete team member");
     } finally {
       setDeleting(false);
     }
@@ -159,7 +178,7 @@ export default function TeamManagementClient({
   return (
     <div className="space-y-8">
       {/* Add Button / Form */}
-      <div className="bg-white rounded-2xl shadow-sm border border-slate-100 p-6 md:p-8">
+      <div ref={formContainerRef} className="bg-white rounded-2xl shadow-sm border border-slate-100 p-6 md:p-8">
         {!isAdding ? (
           <button
             onClick={() => setIsAdding(true)}
@@ -183,7 +202,7 @@ export default function TeamManagementClient({
               </button>
             </div>
 
-            {!editingMember && interviews.length > 0 && (
+            {!editingMember && interviewList.length > 0 && (
               <div className="bg-blue-50 border border-blue-100 p-4 rounded-xl mb-6">
                 <label className="block text-sm font-bold text-blue-900 mb-2">
                   Import from Interview Application (Optional)
@@ -191,7 +210,7 @@ export default function TeamManagementClient({
                 <select 
                   className="w-full border border-blue-200 bg-white text-slate-700 rounded-lg px-4 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
                   onChange={(e) => {
-                    const selected = interviews.find(i => i.id === e.target.value);
+                    const selected = interviewList.find(i => i.id === e.target.value);
                     if (selected) {
                       setName(selected.name);
                       setRole(selected.position);
@@ -201,7 +220,7 @@ export default function TeamManagementClient({
                   }}
                 >
                   <option value="">-- Select a candidate --</option>
-                  {interviews.map(interview => (
+                  {interviewList.map(interview => (
                     <option key={interview.id} value={interview.id}>
                       {interview.name} - {interview.position}
                     </option>
@@ -367,10 +386,10 @@ export default function TeamManagementClient({
         )}
       </div>
 
-      {/* Members List */}
+      {/* Members Cards */}
       <div className="bg-white rounded-2xl shadow-sm border border-slate-100">
-        <div className="p-6 border-b border-slate-100 bg-slate-50/50 flex items-center justify-between">
-          <h2 className="text-xl font-bold text-slate-900 flex items-center gap-2">
+        <div className="p-5 sm:p-6 border-b border-slate-100 bg-slate-50/50 flex items-center justify-between rounded-t-2xl">
+          <h2 className="text-lg sm:text-xl font-bold text-slate-900 flex items-center gap-2">
             <Users className="w-5 h-5 text-emerald-600" />
             Current Team Members ({members.length})
           </h2>
@@ -391,62 +410,142 @@ export default function TeamManagementClient({
               <p className="text-slate-500">No team members added yet.</p>
             </div>
           ) : (
-            <div className="divide-y divide-slate-100">
-              {members
+            <div className="p-4 sm:p-6 grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-5">
+              {[...members]
                 .sort((a, b) => a.order - b.order)
                 .map((member) => (
                   <div
                     key={member.id}
                     onClick={() => setSelectedMember(member)}
-                    className="p-6 flex items-start gap-6 hover:bg-slate-50/80 transition group cursor-pointer"
+                    className="bg-white rounded-2xl border border-slate-200/80 shadow-xs hover:shadow-md hover:border-emerald-200 transition-all duration-200 flex flex-col cursor-pointer group"
                   >
-                    <div className="relative w-20 h-20 rounded-full overflow-hidden flex-shrink-0 ring-4 ring-slate-100 group-hover:ring-emerald-100 transition">
-                      <Image src={member.image || "/trekkers.png"} alt={member.name} fill sizes="80px" className="object-cover" />
-                    </div>
-                    <div className="flex-grow min-w-0">
-                      <div className="flex justify-between items-start mb-1">
-                        <div>
-                          <h3 className="font-bold text-lg text-slate-900">{member.name}</h3>
-                          <p className="text-emerald-600 font-semibold text-sm">{member.role}</p>
+                    {/* Card Header */}
+                    <div className="p-5 pb-3 flex items-start justify-between gap-3">
+                      <div className="flex items-center gap-3.5 min-w-0">
+                        <div className="relative w-16 h-16 rounded-full overflow-hidden flex-shrink-0 ring-4 ring-slate-100 group-hover:ring-emerald-100 transition">
+                          <Image
+                            src={member.image || "/trekkers.png"}
+                            alt={member.name}
+                            fill
+                            sizes="64px"
+                            className="object-cover"
+                          />
                         </div>
-                        <div className="flex gap-2" onClick={(e) => e.stopPropagation()}>
-                          <ActionDropdown>
-                            <button
-                              onClick={() => setSelectedMember(member)}
-                              className="w-full flex items-center gap-2 px-3 py-2 text-sm text-slate-700 hover:bg-slate-100 rounded-lg transition-colors text-left"
-                              title="View"
-                            >
-                              <Eye className="w-4 h-4" /> View
-                            </button>
-                            <button
-                              onClick={() => startEdit(member)}
-                              className="w-full flex items-center gap-2 px-3 py-2 text-sm text-slate-700 hover:bg-emerald-50 hover:text-emerald-700 rounded-lg transition-colors text-left"
-                              title="Edit"
-                            >
-                              <Edit2 className="w-4 h-4" /> Edit
-                            </button>
-                            <button
-                              onClick={() => {
-                                setDeleteError(null);
-                                setDeleteTarget(member);
-                              }}
-                              className="w-full flex items-center gap-2 px-3 py-2 text-sm text-slate-700 hover:bg-red-50 hover:text-red-700 rounded-lg transition-colors text-left"
-                              title="Delete"
-                            >
-                              <Trash2 className="w-4 h-4" /> Delete
-                            </button>
-                          </ActionDropdown>
+                        <div className="min-w-0">
+                          <h3 className="font-bold text-base text-slate-900 truncate">
+                            {member.name}
+                          </h3>
+                          <span className="inline-block mt-1 px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200/80 font-semibold text-xs truncate max-w-full">
+                            {member.role}
+                          </span>
                         </div>
                       </div>
-                      <p className="text-slate-500 text-sm line-clamp-2">{member.bio}</p>
-                      <div className="mt-2 text-[10px] font-bold text-slate-400 uppercase tracking-widest">
+                      <div className="flex-shrink-0" onClick={(e) => e.stopPropagation()}>
+                        <ActionDropdown>
+                          <button
+                            onClick={() => setSelectedMember(member)}
+                            className="w-full flex items-center gap-2 px-3 py-2 text-sm text-slate-700 hover:bg-slate-100 rounded-lg transition-colors text-left"
+                            title="View"
+                          >
+                            <Eye className="w-4 h-4" /> View
+                          </button>
+                          <button
+                            onClick={() => startEdit(member)}
+                            className="w-full flex items-center gap-2 px-3 py-2 text-sm text-slate-700 hover:bg-emerald-50 hover:text-emerald-700 rounded-lg transition-colors text-left"
+                            title="Edit"
+                          >
+                            <Edit2 className="w-4 h-4" /> Edit
+                          </button>
+                          <button
+                            onClick={() => {
+                              setDeleteError(null);
+                              setDeleteTarget(member);
+                            }}
+                            className="w-full flex items-center gap-2 px-3 py-2 text-sm text-slate-700 hover:bg-red-50 hover:text-red-700 rounded-lg transition-colors text-left"
+                            title="Delete"
+                          >
+                            <Trash2 className="w-4 h-4" /> Delete
+                          </button>
+                        </ActionDropdown>
+                      </div>
+                    </div>
+
+                    {/* Card Body */}
+                    <div className="px-5 py-2 flex-1">
+                      <p className="text-slate-600 text-sm leading-relaxed line-clamp-3">
+                        {member.bio}
+                      </p>
+                    </div>
+
+                    {/* Card Footer */}
+                    <div
+                      className="px-5 py-3 mt-3 border-t border-slate-100 bg-slate-50/60 rounded-b-2xl flex items-center justify-between gap-2"
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      <span className="text-[11px] font-bold text-slate-500 bg-white border border-slate-200 px-2.5 py-1 rounded-full uppercase tracking-wider">
                         Order: {member.order}
+                      </span>
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => setSelectedMember(member)}
+                          className="p-1.5 rounded-lg text-slate-500 hover:text-slate-800 hover:bg-slate-200/70 transition"
+                          title="View Details"
+                        >
+                          <Eye className="w-4 h-4" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => startEdit(member)}
+                          className="p-1.5 rounded-lg text-slate-500 hover:text-emerald-700 hover:bg-emerald-100/70 transition"
+                          title="Edit Member"
+                        >
+                          <Edit2 className="w-4 h-4" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setDeleteError(null);
+                            setDeleteTarget(member);
+                          }}
+                          className="p-1.5 rounded-lg text-slate-500 hover:text-red-600 hover:bg-red-50 transition"
+                          title="Delete Member"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
                       </div>
                     </div>
                   </div>
                 ))}
             </div>
           )
+        )}
+      </div>
+
+      {/* Interview Applications Cards */}
+      <div className="bg-white rounded-2xl shadow-sm border border-slate-100">
+        <div className="p-5 sm:p-6 border-b border-slate-100 bg-slate-50/50 flex items-center justify-between rounded-t-2xl">
+          <h2 className="text-lg sm:text-xl font-bold text-slate-900 flex items-center gap-2">
+            <ClipboardList className="w-5 h-5 text-blue-600" />
+            Interview Applications ({interviewList.length})
+          </h2>
+          <button
+            type="button"
+            onClick={() => setShowInterviews((v) => !v)}
+            className="p-2 rounded-xl hover:bg-slate-200 transition text-slate-400"
+          >
+            {showInterviews ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+          </button>
+        </div>
+
+        {showInterviews && (
+          <AdminInterviewsClient
+            applications={interviewList}
+            onImportToTeam={handleImportCandidate}
+            onDeletedId={(id) =>
+              setInterviewList((prev) => prev.filter((item) => item.id !== id))
+            }
+          />
         )}
       </div>
 

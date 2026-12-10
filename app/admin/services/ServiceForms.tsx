@@ -89,7 +89,7 @@ export function CategoryForm({ initial, onSuccess, onCancel }: CategoryFormProps
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
       {error && <div className="bg-red-50 text-red-700 px-4 py-3 rounded-xl text-sm">{error}</div>}
-      <div className="grid grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div>
           <label className="block text-xs font-bold text-slate-500 uppercase mb-1.5">Category Name *</label>
           <input value={name} onChange={(e) => handleNameChange(e.target.value)} required className={inputCls} />
@@ -166,12 +166,13 @@ interface Service {
 
 interface ServiceFormProps {
   initial?: Service;
+  defaultCategoryId?: string;
   categories: Category[];
   onSuccess: (service: Service) => void;
   onCancel: () => void;
 }
 
-export function ServiceForm({ initial, categories, onSuccess, onCancel }: ServiceFormProps) {
+export function ServiceForm({ initial, defaultCategoryId, categories, onSuccess, onCancel }: ServiceFormProps) {
   const [title, setTitle] = useState(initial?.title ?? "");
   const [slug, setSlug] = useState(initial?.slug ?? "");
   const [description, setDescription] = useState(initial?.description ?? "");
@@ -185,7 +186,7 @@ export function ServiceForm({ initial, categories, onSuccess, onCancel }: Servic
       : [""]
   );
   const [images, setImages] = useState<string[]>(initial?.images ? initial.images.split("|").filter(Boolean) : []);
-  const [categoryId, setCategoryId] = useState(initial?.categoryId ?? "");
+  const [categoryId, setCategoryId] = useState(initial?.categoryId ?? defaultCategoryId ?? "");
   const [uploading, setUploading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -245,7 +246,7 @@ export function ServiceForm({ initial, categories, onSuccess, onCancel }: Servic
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
       {error && <div className="bg-red-50 text-red-700 px-4 py-3 rounded-xl text-sm">{error}</div>}
-      <div className="grid grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div>
           <label className="block text-xs font-bold text-slate-500 uppercase mb-1.5">Title *</label>
           <input value={title} onChange={(e) => handleTitleChange(e.target.value)} required className={inputCls} />

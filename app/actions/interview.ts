@@ -29,6 +29,7 @@ export async function submitInterviewApplication(formData: FormData) {
     });
 
     revalidatePath("/admin");
+    revalidatePath("/admin/team");
     return { success: true };
   } catch (error) {
     console.error("Failed to submit interview application:", error);
@@ -43,6 +44,7 @@ export async function deleteInterviewApplication(id: string) {
       where: { id },
     });
     revalidatePath("/admin");
+    revalidatePath("/admin/team");
     return { success: true };
   } catch (error) {
     console.error("Failed to delete interview application:", error);

@@ -9,11 +9,15 @@ export const metadata: Metadata = {
   title: "Team Management | Admin — Touch Paradise",
 };
 
+export const dynamic = "force-dynamic";
+
 export default async function AdminTeamPage() {
-  const members = await getTeamMembers();
-  const interviews = await (prisma as any).interviewApplication.findMany({
-    orderBy: { createdAt: "desc" }
-  });
+  const [members, interviews] = await Promise.all([
+    getTeamMembers(),
+    prisma.interviewApplication.findMany({
+      orderBy: { createdAt: "desc" },
+    }),
+  ]);
 
   return (
     <main>

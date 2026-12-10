@@ -257,6 +257,7 @@ interface Trek {
 
 interface TrekFormProps {
   initial?: Trek;
+  defaultRegionId?: string;
   regions: Region[];
   onSuccess: (trek: Trek) => void;
   onCancel: () => void;
@@ -264,7 +265,7 @@ interface TrekFormProps {
 
 const DIFFICULTIES = ["Easy", "Moderate", "Moderate–Hard", "Hard"];
 
-export function TrekForm({ initial, regions, onSuccess, onCancel }: TrekFormProps) {
+export function TrekForm({ initial, defaultRegionId, regions, onSuccess, onCancel }: TrekFormProps) {
   const [title, setTitle] = useState(initial?.title ?? "");
   const [slug, setSlug] = useState(initial?.slug ?? "");
   const [description, setDescription] = useState(initial?.description ?? "");
@@ -280,7 +281,7 @@ export function TrekForm({ initial, regions, onSuccess, onCancel }: TrekFormProp
   const [images, setImages] = useState<string[]>(
     initial?.images ? initial.images.split("|").filter(Boolean) : []
   );
-  const [regionId, setRegionId] = useState(initial?.regionId ?? "");
+  const [regionId, setRegionId] = useState(initial?.regionId ?? defaultRegionId ?? "");
   const [uploading, setUploading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");

@@ -9,6 +9,7 @@ import {
   GraduationCap,
   MessageSquare,
   Eye,
+  UserPlus,
 } from "lucide-react";
 import DeleteInterviewButton from "./DeleteInterviewButton";
 import DetailModal from "@/components/DetailModal";
@@ -21,19 +22,32 @@ export interface InterviewApplication {
   position: string;
   experience: string;
   message: string;
-  createdAt: Date;
+  createdAt: Date | string;
 }
 
 interface AdminInterviewsClientProps {
   applications: InterviewApplication[];
+  onImportToTeam?: (app: InterviewApplication) => void;
+  onDeletedId?: (id: string) => void;
 }
 
 export default function AdminInterviewsClient({
   applications,
+  onImportToTeam,
+  onDeletedId,
 }: AdminInterviewsClientProps) {
+  const [items, setItems] = useState<InterviewApplication[]>(applications);
   const [selected, setSelected] = useState<InterviewApplication | null>(null);
 
-  if (applications.length === 0) {
+  const handleRemoved = (id: string) => {
+    setItems((prev) => prev.filter((item) => item.id !== id));
+    if (selected?.id === id) {
+      setSelected(null);
+    }
+    onDeletedId?.(id);
+  };
+
+  if (items.length === 0) {
     return (
       <div className="p-12 text-center">
         <div className="w-16 h-16 bg-slate-100 rounded-full flex items-center justify-center mx-auto mb-4 text-slate-400">
@@ -42,7 +56,7 @@ export default function AdminInterviewsClient({
         <h3 className="text-xl font-bold text-slate-900 mb-2">
           No applications yet
         </h3>
-        <p className="text-slate-500">
+        <p className="text-slate-500 text-sm">
           Candidates will appear here once they apply from the Team page.
         </p>
       </div>
@@ -51,194 +65,120 @@ export default function AdminInterviewsClient({
 
   return (
     <>
-      <div>
-        {/* Mobile View (Cards) */}
-        <div className="md:hidden divide-y divide-slate-100">
-          {applications.map((app) => (
-            <div
-              key={app.id}
-              onClick={() => setSelected(app)}
-              className="p-5 space-y-4 cursor-pointer hover:bg-slate-50/70 transition"
-            >
-              {/* Candidate Info & Date */}
-              <div className="flex justify-between items-start gap-2">
-                <div className="flex items-start gap-3">
-                  <div className="w-10 h-10 rounded-full bg-blue-100 flex items-center justify-center text-blue-700 font-bold flex-shrink-0">
-                    {app.name[0]}
-                  </div>
-                  <div>
-                    <p className="font-bold text-slate-900">{app.name}</p>
-                    <p className="text-sm text-slate-600 flex items-center gap-1.5 mt-1">
-                      <GraduationCap className="w-4 h-4 text-slate-400" />
-                      {app.experience || "No experience details"}
-                    </p>
-                  </div>
+      <div className="p-4 sm:p-6 grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-5">
+        {items.map((app) => (
+          <div
+            key={app.id}
+            onClick={() => setSelected(app)}
+            className="bg-white rounded-2xl border border-slate-200/80 shadow-xs hover:shadow-md hover:border-blue-200 transition-all duration-200 flex flex-col cursor-pointer group"
+          >
+            {/* Card Header */}
+            <div className="p-5 pb-3 flex items-start justify-between gap-3">
+              <div className="flex items-start gap-3 min-w-0">
+                <div className="w-12 h-12 rounded-full bg-blue-100 flex items-center justify-center text-blue-700 font-bold text-base flex-shrink-0 ring-4 ring-slate-100 group-hover:ring-blue-100 transition">
+                  {app.name?.[0]?.toUpperCase() || "?"}
                 </div>
-                <div className="text-right text-xs text-slate-500 flex-shrink-0">
-                  <div className="font-medium text-slate-700">
-                    {new Date(app.createdAt).toLocaleDateString()}
-                  </div>
-                  <div className="mt-0.5">
-                    {new Date(app.createdAt).toLocaleTimeString([], {
-                      hour: "2-digit",
-                      minute: "2-digit",
-                    })}
-                  </div>
+                <div className="min-w-0">
+                  <h3 className="font-bold text-base text-slate-900 truncate">
+                    {app.name}
+                  </h3>
+                  <span className="inline-flex items-center gap-1 mt-1 px-2.5 py-0.5 bg-emerald-50 text-emerald-700 text-xs font-semibold rounded-full border border-emerald-200/80 max-w-full truncate">
+                    <Briefcase className="w-3 h-3 flex-shrink-0" />
+                    <span className="truncate">{app.position}</span>
+                  </span>
                 </div>
               </div>
-
-              {/* Role & Motivation */}
-              <div>
-                <div className="inline-flex items-center gap-1.5 px-3 py-1 bg-emerald-50 text-emerald-700 text-xs font-bold rounded-full border border-emerald-100 mb-2">
-                  <Briefcase className="w-3.5 h-3.5" />
-                  {app.position}
+              <div className="text-right text-[11px] text-slate-400 flex-shrink-0">
+                <div className="inline-flex items-center gap-1 font-medium text-slate-500">
+                  <Calendar className="w-3 h-3" />
+                  {new Date(app.createdAt).toLocaleDateString()}
                 </div>
-                <div className="text-sm text-slate-700 bg-slate-50 p-3.5 rounded-xl border border-slate-100 mt-2">
-                  <div className="flex gap-2">
-                    <MessageSquare className="w-4 h-4 text-slate-400 flex-shrink-0 mt-0.5" />
-                    <p className="line-clamp-3">{app.message}</p>
-                  </div>
-                </div>
-              </div>
-
-              {/* Actions */}
-              <div
-                className="flex flex-col gap-2 pt-1"
-                onClick={(e) => e.stopPropagation()}
-              >
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setSelected(app)}
-                    className="flex-1 inline-flex justify-center items-center gap-2 px-3 py-2 bg-slate-100 text-slate-700 text-xs font-bold rounded-xl border border-slate-200 transition hover:bg-slate-200"
-                  >
-                    <Eye className="w-3.5 h-3.5" /> View
-                  </button>
-                  <a
-                    href={`mailto:${app.email}`}
-                    className="flex-1 inline-flex justify-center items-center gap-2 px-3 py-2 bg-emerald-50 text-emerald-700 text-xs font-bold rounded-xl border border-emerald-100 transition hover:bg-emerald-100"
-                  >
-                    <Mail className="w-3.5 h-3.5" /> Email
-                  </a>
-                  <a
-                    href={`tel:${app.phone}`}
-                    className="flex-1 inline-flex justify-center items-center gap-2 px-3 py-2 bg-blue-50 text-blue-700 text-xs font-bold rounded-xl border border-blue-100 transition hover:bg-blue-100"
-                  >
-                    <Phone className="w-3.5 h-3.5" /> Call
-                  </a>
-                </div>
-                <DeleteInterviewButton
-                  id={app.id}
-                  className="w-full flex-1 px-3 py-2 bg-red-50 text-red-600 text-xs font-bold rounded-xl shadow-sm border border-red-100 justify-center"
-                />
               </div>
             </div>
-          ))}
-        </div>
 
-        {/* Desktop View (Table) */}
-        <div className="hidden md:block overflow-x-auto">
-          <table className="w-full text-left border-collapse">
-            <thead>
-              <tr className="bg-slate-50 border-b border-slate-100 uppercase text-xs font-semibold text-slate-500 tracking-wider">
-                <th className="p-5 w-1/4">Candidate Info</th>
-                <th className="p-5 w-1/4">Role & Experience</th>
-                <th className="p-5 w-1/3">Motivation / Message</th>
-                <th className="p-5 whitespace-nowrap text-right pr-8">Submitted</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {applications.map((app) => (
-                <tr
-                  key={app.id}
-                  onClick={() => setSelected(app)}
-                  className="hover:bg-slate-50/80 transition duration-150 cursor-pointer"
+            {/* Card Body */}
+            <div className="px-5 py-2 flex-1 space-y-3">
+              <div
+                className="space-y-1.5 text-xs text-slate-600"
+                onClick={(e) => e.stopPropagation()}
+              >
+                <p className="flex items-center gap-2 text-slate-700 font-medium">
+                  <GraduationCap className="w-3.5 h-3.5 text-slate-400 flex-shrink-0" />
+                  <span className="truncate">
+                    {app.experience || "No experience details"}
+                  </span>
+                </p>
+                <a
+                  href={`mailto:${app.email}`}
+                  className="flex items-center gap-2 text-slate-500 hover:text-emerald-600 transition truncate"
                 >
-                  <td className="p-5 align-top">
-                    <div className="flex items-start gap-3">
-                      <div className="w-10 h-10 rounded-full bg-blue-100 flex items-center justify-center text-blue-700 font-bold flex-shrink-0">
-                        {app.name[0]}
-                      </div>
-                      <div>
-                        <p className="font-bold text-slate-900">{app.name}</p>
-                        <div
-                          className="flex flex-col gap-1 mt-2"
-                          onClick={(e) => e.stopPropagation()}
-                        >
-                          <a
-                            href={`mailto:${app.email}`}
-                            className="text-xs text-slate-500 hover:text-emerald-600 flex items-center gap-1"
-                          >
-                            <Mail className="w-3 h-3" />
-                            {app.email}
-                          </a>
-                          <a
-                            href={`tel:${app.phone}`}
-                            className="text-xs text-slate-500 hover:text-emerald-600 flex items-center gap-1"
-                          >
-                            <Phone className="w-3 h-3" />
-                            {app.phone}
-                          </a>
-                        </div>
-                      </div>
-                    </div>
-                  </td>
-                  <td
-                    className="p-5 align-top"
-                    onClick={(e) => e.stopPropagation()}
+                  <Mail className="w-3.5 h-3.5 text-slate-400 flex-shrink-0" />
+                  <span className="truncate">{app.email}</span>
+                </a>
+                {app.phone && (
+                  <a
+                    href={`tel:${app.phone}`}
+                    className="flex items-center gap-2 text-slate-500 hover:text-blue-600 transition truncate"
                   >
-                    <div className="flex flex-col gap-3 items-start">
-                      <div>
-                        <div className="inline-flex items-center gap-1.5 px-3 py-1 bg-emerald-50 text-emerald-700 text-xs font-bold rounded-full border border-emerald-100 mb-2">
-                          <Briefcase className="w-3.5 h-3.5" />
-                          {app.position}
-                        </div>
-                        <p className="text-sm text-slate-600 flex items-center gap-1.5">
-                          <GraduationCap className="w-4 h-4 text-slate-400" />
-                          {app.experience || "No experience details"}
-                        </p>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <button
-                          type="button"
-                          onClick={() => setSelected(app)}
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-slate-100 text-slate-700 text-xs font-bold rounded-lg hover:bg-slate-200 transition shadow-sm border border-slate-200"
-                        >
-                          <Eye className="w-3.5 h-3.5" />
-                          View
-                        </button>
-                        <DeleteInterviewButton id={app.id} />
-                      </div>
-                    </div>
-                  </td>
-                  <td className="p-5 text-sm text-slate-700 align-top">
-                    <div className="flex gap-2">
-                      <MessageSquare className="w-4 h-4 text-slate-300 flex-shrink-0 mt-0.5" />
-                      <div>
-                        <p className="line-clamp-4">{app.message}</p>
-                        <span className="inline-block mt-1.5 text-xs font-semibold text-emerald-600">
-                          Click to read full application →
-                        </span>
-                      </div>
-                    </div>
-                  </td>
-                  <td className="p-5 align-top text-sm text-slate-500 whitespace-nowrap text-right pr-8">
-                    <div className="flex items-center justify-end gap-1.5 mb-1">
-                      <Calendar className="w-4 h-4 text-slate-400" />
-                      {new Date(app.createdAt).toLocaleDateString()}
-                    </div>
-                    <div className="text-xs">
-                      {new Date(app.createdAt).toLocaleTimeString([], {
-                        hour: "2-digit",
-                        minute: "2-digit",
-                      })}
-                    </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+                    <Phone className="w-3.5 h-3.5 text-slate-400 flex-shrink-0" />
+                    <span className="truncate">{app.phone}</span>
+                  </a>
+                )}
+              </div>
+
+              <div className="text-xs sm:text-sm text-slate-600 bg-slate-50 p-3 rounded-xl border border-slate-100">
+                <div className="flex gap-2">
+                  <MessageSquare className="w-3.5 h-3.5 text-slate-400 flex-shrink-0 mt-0.5" />
+                  <p className="line-clamp-3 leading-relaxed">{app.message}</p>
+                </div>
+              </div>
+            </div>
+
+            {/* Card Footer */}
+            <div
+              className="px-4 py-3 mt-3 border-t border-slate-100 bg-slate-50/60 rounded-b-2xl flex flex-wrap items-center gap-2"
+              onClick={(e) => e.stopPropagation()}
+            >
+              {onImportToTeam && (
+                <button
+                  type="button"
+                  onClick={() => onImportToTeam(app)}
+                  className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 bg-emerald-600 text-white text-xs font-bold rounded-xl hover:bg-emerald-700 transition shadow-xs"
+                >
+                  <UserPlus className="w-3.5 h-3.5" />
+                  Add to Team
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => setSelected(app)}
+                className="flex-1 inline-flex justify-center items-center gap-1.5 px-2.5 py-1.5 bg-white text-slate-700 text-xs font-bold rounded-lg border border-slate-200 hover:bg-slate-100 transition"
+              >
+                <Eye className="w-3.5 h-3.5" />
+                View
+              </button>
+              <a
+                href={`mailto:${app.email}`}
+                className="flex-1 inline-flex justify-center items-center gap-1.5 px-2.5 py-1.5 bg-emerald-50 text-emerald-700 text-xs font-bold rounded-lg border border-emerald-200/80 hover:bg-emerald-100 transition"
+              >
+                <Mail className="w-3.5 h-3.5" />
+                Email
+              </a>
+              <a
+                href={`tel:${app.phone}`}
+                className="flex-1 inline-flex justify-center items-center gap-1.5 px-2.5 py-1.5 bg-blue-50 text-blue-700 text-xs font-bold rounded-lg border border-blue-200/80 hover:bg-blue-100 transition"
+              >
+                <Phone className="w-3.5 h-3.5" />
+                Call
+              </a>
+              <DeleteInterviewButton
+                id={app.id}
+                onDeleted={() => handleRemoved(app.id)}
+                className="px-2.5 py-1.5 bg-red-50 text-red-600 text-xs font-bold rounded-lg border border-red-200/80"
+              />
+            </div>
+          </div>
+        ))}
       </div>
 
       {/* Candidate Application Detail Popup */}
@@ -253,7 +193,7 @@ export default function AdminInterviewsClient({
         }
         headerBadge={
           selected ? (
-            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 bg-emerald-50 text-emerald-700 text-xs font-bold rounded-full border border-emerald-100">
+            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 bg-emerald-50 text-emerald-700 text-xs font-bold rounded-full border border-emerald-200">
               <Briefcase className="w-3 h-3" />
               {selected.position}
             </span>
@@ -262,6 +202,20 @@ export default function AdminInterviewsClient({
         footer={
           selected ? (
             <>
+              {onImportToTeam && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    const candidate = selected;
+                    setSelected(null);
+                    onImportToTeam(candidate);
+                  }}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-emerald-600 text-white text-xs font-bold rounded-xl hover:bg-emerald-700 transition"
+                >
+                  <UserPlus className="w-3.5 h-3.5" />
+                  Add to Team
+                </button>
+              )}
               <a
                 href={`mailto:${selected.email}`}
                 className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-emerald-50 text-emerald-700 text-xs font-bold rounded-xl border border-emerald-100 hover:bg-emerald-100 transition"
@@ -279,7 +233,7 @@ export default function AdminInterviewsClient({
               <DeleteInterviewButton
                 id={selected.id}
                 className="px-3.5 py-2 bg-red-50 text-red-600 text-xs font-bold rounded-xl border border-red-100"
-                onDeleted={() => setSelected(null)}
+                onDeleted={() => handleRemoved(selected.id)}
               />
               <button
                 type="button"
