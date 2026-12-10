@@ -26,6 +26,9 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   title: "Our Services | Touch Paradise — Nepal Trekking",
   description: "Professional trekking, peak climbing, cultural tours, helicopter tours, wildlife safaris, and photography expeditions in Nepal.",
+  alternates: {
+    canonical: "/services",
+  },
 };
 
 // Map icon names to components for dynamic rendering if needed, 
@@ -49,14 +52,18 @@ const iconMap: any = {
 };
 
 export default async function ServicesPage() {
-  const dynamicCategories = await prisma.serviceCategory.findMany({
-    orderBy: { createdAt: "asc" },
-  });
-
-  // Fetch lowest trek price from the database
-  const lowestTrek = await prisma.trek.aggregate({
-    _min: { price: true },
-  });
+  const [dynamicCategories, lowestTrek] = await Promise.all([
+    prisma.serviceCategory
+      .findMany({
+        orderBy: { createdAt: "asc" },
+      })
+      .catch(() => []),
+    prisma.trek
+      .aggregate({
+        _min: { price: true },
+      })
+      .catch(() => ({ _min: { price: null } })),
+  ]);
   const lowestPrice = lowestTrek._min.price
     ? `From $${Math.round(lowestTrek._min.price)}`
     : "View Prices";

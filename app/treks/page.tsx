@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Image from "next/image";
+import Link from "next/link";
 import { ArrowRight, AlertTriangle } from "lucide-react";
 import PageLayout from "@/components/PageLayout";
 import { prisma } from "@/lib/prisma";
@@ -11,6 +12,9 @@ export const metadata: Metadata = {
   title: "All Treks | Touch Paradise — Nepal Trekking",
   description:
     "Browse our full collection of premium trekking packages in Nepal. From beginner-friendly hikes to challenging Himalayan expeditions.",
+  alternates: {
+    canonical: "/treks",
+  },
 };
 
 export default async function TreksPage() {
@@ -128,8 +132,8 @@ export default async function TreksPage() {
                 const isClosed = notice?.severity === "CLOSURE";
                 const isAdvisory = notice?.severity === "ADVISORY";
                 return (
-                  <a
-                    href={`/treks/${region.slug}`}
+                  <Link
+                    href={`/treks/${encodeURIComponent(region.slug)}`}
                     key={region.id}
                     className={`group bg-white rounded-3xl overflow-hidden border transition-all flex flex-col h-full relative ${
                       isClosed
@@ -198,11 +202,62 @@ export default async function TreksPage() {
                         </p>
                       </div>
                     )}
-                  </a>
+                  </Link>
                 );
               })}
             </div>
           )}
+        </div>
+      </section>
+
+      {/* Trekking in Nepal Guide (SEO & Traveler Info) */}
+      <section className="py-20 bg-white border-t border-slate-100">
+        <div className="container mx-auto px-4 max-w-5xl">
+          <div className="text-center mb-12">
+            <p className="text-emerald-600 font-bold uppercase tracking-widest text-xs mb-3">
+              Nepal Trekking Guide
+            </p>
+            <h2 className="text-3xl font-bold text-slate-900 mb-4">
+              How to Choose the Right Himalayan Region
+            </h2>
+            <p className="text-slate-600 max-w-2xl mx-auto leading-relaxed">
+              Nepal offers some of the most diverse mountain trails on Earth — from lush
+              rhododendron valleys and traditional Sherpa and Gurung villages to high-altitude
+              glacial passes above 5,000 meters. Every Touch Paradise itinerary is crafted by
+              licensed local experts in Kathmandu with safety, acclimatization, and authentic
+              cultural immersion at its core.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div className="bg-slate-50 rounded-2xl p-6 border border-slate-100">
+              <h3 className="font-bold text-slate-900 mb-2">Best Trekking Seasons</h3>
+              <p className="text-sm text-slate-600 leading-relaxed">
+                Spring (March to May) brings blooming rhododendron forests and warm days, while
+                autumn (September to November) delivers crisp post-monsoon skies and panoramic
+                mountain views. Rain-shadow regions like Upper Mustang and Dolpo also remain
+                accessible during summer, and lower-elevation trails stay open through winter.
+              </p>
+            </div>
+            <div className="bg-slate-50 rounded-2xl p-6 border border-slate-100">
+              <h3 className="font-bold text-slate-900 mb-2">Permits &amp; Local Guides</h3>
+              <p className="text-sm text-slate-600 leading-relaxed">
+                All required national park entry permits, conservation area fees, TIMS cards, and
+                restricted-area permits are arranged in advance by our Kathmandu office. Every trek
+                is led by a government-licensed Nepali guide trained in altitude safety and first
+                aid, supported by fairly insured local porters.
+              </p>
+            </div>
+            <div className="bg-slate-50 rounded-2xl p-6 border border-slate-100">
+              <h3 className="font-bold text-slate-900 mb-2">Fitness &amp; Acclimatization</h3>
+              <p className="text-sm text-slate-600 leading-relaxed">
+                Whether you are planning a short scenic hike like Poon Hill or Mardi Himal, or a
+                classic high-altitude circuit in Everest, Annapurna, Manaslu, or Langtang, we pace
+                daily elevation gains carefully with dedicated acclimatization days so beginners
+                and seasoned trekkers alike can enjoy the Himalayas comfortably.
+              </p>
+            </div>
+          </div>
         </div>
       </section>
 
@@ -214,13 +269,13 @@ export default async function TreksPage() {
             We design custom itineraries tailored exactly to your fitness level,
             timeframe, and budget.
           </p>
-          <a
+          <Link
             href="/contact"
             className="inline-flex items-center gap-2 bg-white text-emerald-700 font-bold px-8 py-4 rounded-full hover:bg-emerald-50 transition-colors shadow-xl"
           >
             Request a Custom Trek
             <ArrowRight className="w-5 h-5" />
-          </a>
+          </Link>
         </div>
       </section>
     </PageLayout>

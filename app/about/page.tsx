@@ -8,6 +8,9 @@ import Link from "next/link";
 export const metadata: Metadata = {
   title: "About Us | Touch Paradise — Nepal Trekking",
   description: "Learn about Touch Paradise Trekking and Expeditions — Nepal's trusted Himalayan adventure agency based in Kathmandu.",
+  alternates: {
+    canonical: "/about",
+  },
 };
 
 // Initial team placeholders (only used if DB is empty)

@@ -37,10 +37,16 @@ function pickRandom<T>(arr: T[], count: number): T[] {
 }
 
 export default async function ReviewsSection() {
-  const allApproved: Review[] = await (prisma as any).review.findMany({
-    where: { approved: true },
-    orderBy: { createdAt: "desc" },
-  });
+  let allApproved: Review[] = [];
+  try {
+    allApproved = await prisma.review.findMany({
+      where: { approved: true },
+      orderBy: { createdAt: "desc" },
+    });
+  } catch (error) {
+    console.error("Failed to fetch reviews for homepage:", error);
+    return null;
+  }
 
   if (allApproved.length === 0) return null;
 

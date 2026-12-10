@@ -11,6 +11,7 @@ const outfit = Outfit({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL("https://touchparadise.com.np"),
   title: "Touch Paradise | Trekking & Expeditions in Nepal",
   description: "Experience the ultimate Himalayan adventure with Touch Paradise. Professional trekking, peak climbing, and cultural tours in Nepal.",
   keywords: ["trekking nepal", "everest base camp", "touch paradise", "himalayan expeditions"],

@@ -20,7 +20,15 @@ function getClient(): PrismaClient {
     // Falls back to DATABASE_URL in standard Node environment or SSG build
   }
 
-  const pool = new Pool({ connectionString });
+  const isProd = process.env.NODE_ENV === "production";
+  const pool = new Pool({
+    connectionString,
+    // Hyperdrive manages pooling at the Cloudflare edge; keeping per-client max low
+    // prevents hitting Cloudflare Workers' per-request concurrent socket limits under crawl bursts.
+    max: isProd ? 1 : 5,
+    idleTimeoutMillis: isProd ? 1000 : 10000,
+    connectionTimeoutMillis: 5000,
+  });
   const adapter = new PrismaPg(pool);
 
   const client = new PrismaClient({

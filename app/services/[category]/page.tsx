@@ -24,27 +24,42 @@ interface Props {
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const { category: slug } = await params;
-  const cat = await prisma.serviceCategory.findUnique({ where: { slug } });
+  const { category: rawSlug } = await params;
+  const slug = decodeURIComponent(rawSlug);
+  let cat = null;
+  try {
+    cat = await prisma.serviceCategory.findUnique({ where: { slug } });
+  } catch (error) {
+    console.error("ServiceCategoryPage metadata error:", error);
+  }
   
   if (!cat) return { title: "Category Not Found" };
 
   return {
     title: `${cat.name} | Touch Paradise`,
     description: cat.description,
+    alternates: {
+      canonical: `/services/${cat.slug}`,
+    },
   };
 }
 
 export default async function ServiceCategoryPage({ params }: Props) {
-  const { category: slug } = await params;
-  const category = await prisma.serviceCategory.findUnique({
-    where: { slug },
-    include: {
-      services: {
-        orderBy: { title: "asc" },
+  const { category: rawSlug } = await params;
+  const slug = decodeURIComponent(rawSlug);
+  let category = null;
+  try {
+    category = await prisma.serviceCategory.findUnique({
+      where: { slug },
+      include: {
+        services: {
+          orderBy: { title: "asc" },
+        },
       },
-    },
-  });
+    });
+  } catch (error) {
+    console.error("Failed to load service category:", error);
+  }
 
   if (!category) notFound();
 
@@ -147,6 +162,55 @@ export default async function ServiceCategoryPage({ params }: Props) {
               })}
             </div>
           )}
+        </div>
+      </section>
+
+      {/* Service Category Guide & Why Book With Us */}
+      <section className="py-16 bg-white border-t border-slate-100">
+        <div className="container mx-auto px-4 max-w-5xl">
+          <div className="space-y-6">
+            <div>
+              <p className="text-xs font-bold uppercase tracking-widest text-emerald-600 mb-2">
+                Why Choose Touch Paradise
+              </p>
+              <h2 className="text-2xl sm:text-3xl font-bold text-slate-900">
+                Booking {category.name} in Nepal
+              </h2>
+            </div>
+            <p className="text-slate-600 text-sm sm:text-base leading-relaxed">
+              Every {category.name.toLowerCase()} experience organized by Touch Paradise is managed
+              directly from our Kathmandu headquarters by a government-registered, TAAN-certified
+              team. From private transfers and licensed local specialists to transparent pricing
+              with zero hidden agency fees, we tailor every itinerary around your schedule, group
+              size, and comfort preferences.
+            </p>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+              <div className="bg-slate-50 rounded-2xl p-6 border border-slate-100">
+                <h3 className="font-bold text-slate-900 text-sm mb-2">Tailored Itineraries</h3>
+                <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                  Combine {category.name.toLowerCase()} with Himalayan trekking, cultural heritage
+                  sightseeing, or wildlife safaris in Chitwan and Bardia for a seamless Nepal trip.
+                </p>
+              </div>
+              <div className="bg-slate-50 rounded-2xl p-6 border border-slate-100">
+                <h3 className="font-bold text-slate-900 text-sm mb-2">Experienced Local Crew</h3>
+                <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                  Our certified guides, drivers, and mountain crew bring over 15 years of on-ground
+                  experience across Nepal with 24/7 operational support before and during your trip.
+                </p>
+              </div>
+              <div className="bg-slate-50 rounded-2xl p-6 border border-slate-100">
+                <h3 className="font-bold text-slate-900 text-sm mb-2">Simple Direct Booking</h3>
+                <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                  Select any package above to view day-by-day details and request dates, or{" "}
+                  <Link href="/contact" className="text-emerald-600 font-semibold hover:underline">
+                    contact our Kathmandu office
+                  </Link>{" "}
+                  for a custom quote within 24 hours.
+                </p>
+              </div>
+            </div>
+          </div>
         </div>
       </section>
     </PageLayout>

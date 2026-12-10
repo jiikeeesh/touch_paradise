@@ -6,7 +6,7 @@ import Image from "next/image";
 import { motion } from "framer-motion";
 import { Clock, Mountain, Signal, ArrowUpRight } from "lucide-react";
 
-interface Trek {
+export interface FeaturedTrekItem {
   title: string;
   description: string;
   image: string;
@@ -18,21 +18,29 @@ interface Trek {
   regionSlug: string;
 }
 
-
-const FeaturedTreks = () => {
-  const [displayTreks, setDisplayTreks] = useState<Trek[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
+const FeaturedTreks = ({ initialTreks = [] }: { initialTreks?: FeaturedTrekItem[] }) => {
+  const [displayTreks, setDisplayTreks] = useState<FeaturedTrekItem[]>(initialTreks);
+  const [isLoading, setIsLoading] = useState(initialTreks.length === 0);
 
   useEffect(() => {
+    if (initialTreks.length > 0) return;
     const fetchTreks = async () => {
       try {
         const res = await fetch("/api/treks");
         if (res.ok) {
           const data = await res.json();
           if (data && data.length > 0) {
-            // Shuffle and pick 3 random treks
-            const shuffled = [...data].sort(() => 0.5 - Math.random());
-            const selected = shuffled.slice(0, 3).map((trek: any) => ({
+            const selected = data.slice(0, 3).map((trek: {
+              title: string;
+              description: string;
+              images?: string;
+              durationDays?: number;
+              difficulty: string;
+              altitude: string;
+              price?: number;
+              slug: string;
+              region?: { slug?: string };
+            }) => ({
               title: trek.title,
               description: trek.description,
               image: trek.images ? trek.images.split("|")[0].trim() : "/everest.png",
@@ -41,7 +49,7 @@ const FeaturedTreks = () => {
               altitude: trek.altitude,
               price: `$${trek.price || 0}`,
               slug: trek.slug,
-              regionSlug: trek.region?.slug
+              regionSlug: trek.region?.slug || "",
             }));
             setDisplayTreks(selected);
           }
@@ -53,7 +61,7 @@ const FeaturedTreks = () => {
       }
     };
     fetchTreks();
-  }, []);
+  }, [initialTreks.length]);
 
   return (
     <section id="treks" className="py-24 bg-white">

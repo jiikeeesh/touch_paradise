@@ -34,7 +34,8 @@ interface Props {
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const { region: regionSlug } = await params;
+  const { region: rawRegionSlug } = await params;
+  const regionSlug = decodeURIComponent(rawRegionSlug);
 
   try {
     const region = await prisma.region.findUnique({
@@ -44,6 +45,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       return {
         title: `${region.name} Region Treks | Touch Paradise`,
         description: `Browse all our trekking packages in the ${region.name} region of Nepal.`,
+        alternates: {
+          canonical: `/treks/${region.slug}`,
+        },
       };
     }
   } catch {
@@ -54,25 +58,41 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return {
     title: `${regionName} Region Treks | Touch Paradise`,
     description: `Browse all our trekking packages in the ${regionName} region of Nepal.`,
+    alternates: {
+      canonical: `/treks/${regionSlug}`,
+    },
   };
 }
 
 export default async function RegionPage({ params }: Props) {
-  const { region: regionSlug } = await params;
+  const { region: rawRegionSlug } = await params;
+  const regionSlug = decodeURIComponent(rawRegionSlug);
 
   let regionData: any = null;
   let treks: any[] = [];
+  let otherRegions: Array<{ id: string; name: string; slug: string; _count: { treks: number } }> = [];
 
   try {
-    regionData = await prisma.region.findUnique({
-      where: { slug: regionSlug }
-    });
-    
-    treks = await prisma.trek.findMany({
-      where: { region: { slug: regionSlug } },
-      orderBy: { title: "asc" },
-      include: { region: { select: { id: true, name: true, slug: true } } },
-    });
+    [regionData, treks, otherRegions] = await Promise.all([
+      prisma.region.findUnique({
+        where: { slug: regionSlug },
+      }),
+      prisma.trek.findMany({
+        where: { region: { slug: regionSlug } },
+        orderBy: { title: "asc" },
+        include: { region: { select: { id: true, name: true, slug: true } } },
+      }),
+      prisma.region.findMany({
+        where: { slug: { not: regionSlug } },
+        orderBy: { name: "asc" },
+        select: {
+          id: true,
+          name: true,
+          slug: true,
+          _count: { select: { treks: true } },
+        },
+      }),
+    ]);
   } catch (error) {
     console.error("Failed to load region data:", error);
   }
@@ -381,6 +401,94 @@ export default async function RegionPage({ params }: Props) {
           )}
         </div>
       </section>
+
+      {/* Region Planning Guide (SEO & Traveler Info) */}
+      <section className="py-16 bg-slate-50 border-t border-slate-100">
+        <div className="container mx-auto px-4 max-w-5xl">
+          <div className="bg-white rounded-3xl p-8 md:p-10 border border-slate-100 shadow-sm space-y-6">
+            <div>
+              <p className="text-xs font-bold uppercase tracking-widest text-emerald-600 mb-2">
+                Trekking Guide — {regionName}
+              </p>
+              <h2 className="text-2xl sm:text-3xl font-bold text-slate-900">
+                What to Expect When Trekking in {regionName}
+              </h2>
+            </div>
+            <p className="text-slate-600 text-sm sm:text-base leading-relaxed">
+              Trekking in the {regionName} region with Touch Paradise gives you full local support
+              from arrival in Kathmandu to your final farewell dinner. Our licensed guides handle
+              trail logistics, teahouse accommodations, trekking permits, domestic flights or
+              private overland transfers, and daily acclimatization checks so you can focus on the
+              landscapes and local hospitality.
+            </p>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6 pt-2">
+              <div className="bg-slate-50 rounded-2xl p-5 border border-slate-100">
+                <h3 className="font-bold text-slate-900 text-sm mb-2">Permits &amp; Logistics</h3>
+                <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                  We secure all regional conservation, national park, and restricted-area permits
+                  ahead of departure, along with airport transfers and vetted teahouse lodges along
+                  the {regionName} trails.
+                </p>
+              </div>
+              <div className="bg-slate-50 rounded-2xl p-5 border border-slate-100">
+                <h3 className="font-bold text-slate-900 text-sm mb-2">Safety &amp; Acclimatization</h3>
+                <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                  Our guides carry comprehensive first-aid kits, monitor oxygen saturation at high
+                  altitudes, and coordinate rapid evacuation insurance protocols whenever needed.
+                </p>
+              </div>
+              <div className="bg-slate-50 rounded-2xl p-5 border border-slate-100">
+                <h3 className="font-bold text-slate-900 text-sm mb-2">Flexible &amp; Custom Routes</h3>
+                <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                  Every {regionName} itinerary can be customized for solo travelers, families, or
+                  private groups with flexible departure dates, side trips, and comfort upgrades.
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Explore Other Regions (Internal Linking) */}
+      {otherRegions.length > 0 && (
+        <section className="py-16 bg-white border-t border-slate-100">
+          <div className="container mx-auto px-4">
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
+              <div>
+                <p className="text-xs font-bold uppercase tracking-widest text-emerald-600 mb-2">
+                  Continue Exploring Nepal
+                </p>
+                <h2 className="text-2xl sm:text-3xl font-bold text-slate-900">
+                  Other Trekking Regions
+                </h2>
+              </div>
+              <div className="flex items-center gap-4 text-sm font-semibold">
+                <Link href="/treks" className="text-emerald-600 hover:underline">
+                  All Regions →
+                </Link>
+                <Link href="/services" className="text-slate-600 hover:text-emerald-600 hover:underline">
+                  Adventure Services →
+                </Link>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap gap-3">
+              {otherRegions.map((reg) => (
+                <Link
+                  key={reg.id}
+                  href={`/treks/${reg.slug}`}
+                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-slate-50 border border-slate-200 text-slate-700 text-sm font-semibold hover:bg-emerald-50 hover:border-emerald-300 hover:text-emerald-700 transition-colors"
+                >
+                  <span>{reg.name}</span>
+                  <span className="text-xs text-slate-400 font-medium">
+                    ({reg._count.treks})
+                  </span>
+                </Link>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
     </PageLayout>
   );
 }

@@ -72,7 +72,7 @@ const Bubble = ({ href, label, bgColor, hoverBgColor, shadowColor, pulsing = fal
       <a
         href={href}
         target="_blank"
-        rel="noopener noreferrer"
+        rel="noopener noreferrer nofollow"
         aria-label={label}
         onMouseEnter={() => setHovered(true)}
         onMouseLeave={() => setHovered(false)}

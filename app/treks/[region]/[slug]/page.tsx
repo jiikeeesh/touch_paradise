@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Clock, Mountain, Signal, MapPin, ArrowLeft, CheckCircle2, AlertTriangle, Phone } from "lucide-react";
+import { Clock, Mountain, Signal, MapPin, ArrowLeft, ArrowRight, CheckCircle2, AlertTriangle, Phone } from "lucide-react";
 import PageLayout from "@/components/PageLayout";
 import TrekBookingForm from "@/components/TrekBookingForm";
 import TrekIncludesExcludes from "@/components/TrekIncludesExcludes";
@@ -32,11 +32,17 @@ interface Props {
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const { slug } = await params;
-  const trek = await (prisma as any).trek.findUnique({
-    where: { slug },
-    include: { region: true },
-  });
+  const { slug: rawSlug } = await params;
+  const slug = decodeURIComponent(rawSlug);
+  let trek = null;
+  try {
+    trek = await prisma.trek.findUnique({
+      where: { slug },
+      include: { region: true },
+    });
+  } catch (error) {
+    console.error("TrekPage metadata error:", error);
+  }
   
   if (!trek) {
     return { title: "Trek Not Found | Touch Paradise" };
@@ -56,6 +62,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return {
     title: `${trek.title} Trekking Package | Touch Paradise Nepal`,
     description: shortDesc || `Book the ${trek.title} trek in ${trek.region?.name ?? 'Nepal'} with Touch Paradise. ${trek.durationDays} days, guided tour with all permits included.`,
+    alternates: {
+      canonical: `/treks/${trek.region.slug}/${trek.slug}`,
+    },
     openGraph: {
       title: `${trek.title} | Touch Paradise`,
       description: shortDesc,
@@ -72,12 +81,19 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 export default async function TrekPage({ params }: Props) {
-  const { region: regionSlug, slug } = await params;
+  const { region: rawRegionSlug, slug: rawSlug } = await params;
+  const regionSlug = decodeURIComponent(rawRegionSlug);
+  const slug = decodeURIComponent(rawSlug);
 
-  const trek = await (prisma as any).trek.findUnique({
-    where: { slug },
-    include: { region: true },
-  });
+  let trek = null;
+  try {
+    trek = await prisma.trek.findUnique({
+      where: { slug },
+      include: { region: true },
+    });
+  } catch (error) {
+    console.error("Failed to load trek details:", error);
+  }
 
   if (!trek || trek.region.slug !== regionSlug) {
     notFound();
@@ -88,8 +104,29 @@ export default async function TrekPage({ params }: Props) {
   const itineraryDays = trek.itinerary ? trek.itinerary.split(/\r?\n/).filter(Boolean) : [];
   const highlightsList = trek.highlights ? trek.highlights.split(/\r?\n/).filter(Boolean) : [];
 
-  // Fetch active notices from the database (admin-controlled)
-  const activeNotices = await getActiveNotices();
+  // Fetch active notices and sibling treks in the same region for internal linking
+  const [activeNotices, relatedTreks] = await Promise.all([
+    getActiveNotices(),
+    prisma.trek
+      .findMany({
+        where: {
+          regionId: trek.regionId,
+          id: { not: trek.id },
+        },
+        orderBy: { title: "asc" },
+        take: 6,
+        select: {
+          id: true,
+          title: true,
+          slug: true,
+          durationDays: true,
+          difficulty: true,
+          price: true,
+          images: true,
+        },
+      })
+      .catch(() => []),
+  ]);
   const trekNotice = getNoticeForSlug(activeNotices, "TREK", trek.slug)
     ?? getNoticeForSlug(activeNotices, "REGION", trek.region.slug);
   const trekIsAffected = trekNotice?.severity === "CLOSURE";
@@ -401,6 +438,77 @@ export default async function TrekPage({ params }: Props) {
           </div>
         </div>
       </section>
+
+      {/* Related Treks in Same Region (Internal Linking) */}
+      {relatedTreks.length > 0 && (
+        <section className="py-16 bg-white border-t border-slate-100">
+          <div className="container mx-auto px-4">
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10">
+              <div>
+                <p className="text-xs font-bold uppercase tracking-widest text-emerald-600 mb-2">
+                  Explore More in {trek.region.name}
+                </p>
+                <h2 className="text-2xl sm:text-3xl font-bold text-slate-900">
+                  Related Treks in {trek.region.name}
+                </h2>
+              </div>
+              <Link
+                href={`/treks/${regionSlug}`}
+                className="inline-flex items-center gap-1.5 text-sm font-semibold text-emerald-600 hover:text-emerald-700 hover:underline"
+              >
+                View all {trek.region.name} treks
+                <ArrowRight className="w-4 h-4" />
+              </Link>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+              {relatedTreks.map((rel) => {
+                const relImg = rel.images?.split("|")[0] || "/hero.png";
+                return (
+                  <Link
+                    key={rel.id}
+                    href={`/treks/${regionSlug}/${rel.slug}`}
+                    className="group bg-slate-50 rounded-2xl overflow-hidden border border-slate-100 hover:border-emerald-200 hover:shadow-lg transition-all flex flex-col"
+                  >
+                    <div className="relative h-44 overflow-hidden bg-slate-200">
+                      <Image
+                        src={relImg}
+                        alt={rel.title}
+                        fill
+                        sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+                        className="object-cover group-hover:scale-105 transition-transform duration-500"
+                      />
+                    </div>
+                    <div className="p-5 flex-1 flex flex-col justify-between gap-3">
+                      <div>
+                        <h3 className="font-bold text-slate-900 group-hover:text-emerald-600 transition-colors">
+                          {rel.title}
+                        </h3>
+                        <div className="flex flex-wrap items-center gap-2 mt-2 text-xs text-slate-500">
+                          <span className="px-2 py-0.5 rounded-full bg-white border border-slate-200 font-medium">
+                            {rel.durationDays} days
+                          </span>
+                          <span className="px-2 py-0.5 rounded-full bg-white border border-slate-200 font-medium">
+                            {rel.difficulty}
+                          </span>
+                        </div>
+                      </div>
+                      <div className="flex items-center justify-between pt-3 border-t border-slate-200/70">
+                        <span className="font-bold text-emerald-700 text-sm">
+                          ${rel.price.toLocaleString()}
+                        </span>
+                        <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-600 group-hover:translate-x-0.5 transition-transform">
+                          View Trek <ArrowRight className="w-3.5 h-3.5" />
+                        </span>
+                      </div>
+                    </div>
+                  </Link>
+                );
+              })}
+            </div>
+          </div>
+        </section>
+      )}
     </PageLayout>
   );
 }

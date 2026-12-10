@@ -39,28 +39,45 @@ interface Props {
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const { slug } = await params;
-  const service = await prisma.service.findUnique({
-    where: { slug },
-  });
+  const { category: rawCategorySlug, slug: rawSlug } = await params;
+  const categorySlug = decodeURIComponent(rawCategorySlug);
+  const slug = decodeURIComponent(rawSlug);
+  let service = null;
+  try {
+    service = await prisma.service.findUnique({
+      where: { slug },
+    });
+  } catch (error) {
+    console.error("ServiceDetailsPage metadata error:", error);
+  }
 
   if (!service) return { title: "Service Not Found" };
 
   return {
     title: `${service.title} | Touch Paradise`,
     description: service.description,
+    alternates: {
+      canonical: `/services/${categorySlug}/${service.slug}`,
+    },
   };
 }
 
 export default async function ServiceDetailsPage({ params }: Props) {
-  const { slug, category: categorySlug } = await params;
+  const { slug: rawSlug, category: rawCategorySlug } = await params;
+  const slug = decodeURIComponent(rawSlug);
+  const categorySlug = decodeURIComponent(rawCategorySlug);
 
-  const service = await prisma.service.findUnique({
-    where: { slug },
-    include: {
-      category: true,
-    },
-  });
+  let service = null;
+  try {
+    service = await prisma.service.findUnique({
+      where: { slug },
+      include: {
+        category: true,
+      },
+    });
+  } catch (error) {
+    console.error("Failed to load service details:", error);
+  }
 
   if (!service || service.category.slug !== categorySlug) notFound();
 
@@ -74,7 +91,27 @@ export default async function ServiceDetailsPage({ params }: Props) {
       ).filter(line => line.trim().length > 0)
     : [];
 
-  const activeNotices = await getActiveNotices();
+  const [activeNotices, relatedServices] = await Promise.all([
+    getActiveNotices(),
+    prisma.service
+      .findMany({
+        where: {
+          categoryId: service.categoryId,
+          id: { not: service.id },
+        },
+        orderBy: { title: "asc" },
+        take: 6,
+        select: {
+          id: true,
+          title: true,
+          slug: true,
+          durationDays: true,
+          price: true,
+          images: true,
+        },
+      })
+      .catch(() => []),
+  ]);
   const serviceNotice = getNoticeForSlug(activeNotices, "SERVICE", slug);
 
   return (
@@ -267,6 +304,74 @@ export default async function ServiceDetailsPage({ params }: Props) {
             </div>
           </div>
         </section>
+
+        {/* Related Services in Same Category (Internal Linking) */}
+        {relatedServices.length > 0 && (
+          <section className="py-16 bg-white border-t border-slate-100">
+            <div className="container mx-auto px-4">
+              <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10">
+                <div>
+                  <p className="text-xs font-bold uppercase tracking-widest text-emerald-600 mb-2">
+                    More in {service.category.name}
+                  </p>
+                  <h2 className="text-2xl sm:text-3xl font-bold text-slate-900">
+                    Related {service.category.name} Packages
+                  </h2>
+                </div>
+                <Link
+                  href={`/services/${service.category.slug}`}
+                  className="inline-flex items-center gap-1.5 text-sm font-semibold text-emerald-600 hover:underline"
+                >
+                  All {service.category.name}
+                  <ChevronRight className="w-4 h-4" />
+                </Link>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                {relatedServices.map((rel) => {
+                  const relImg = rel.images?.split("|")[0] || "/hero.png";
+                  return (
+                    <Link
+                      key={rel.id}
+                      href={`/services/${service.category.slug}/${rel.slug}`}
+                      className="group bg-slate-50 rounded-2xl overflow-hidden border border-slate-100 hover:border-emerald-200 hover:shadow-lg transition-all flex flex-col"
+                    >
+                      <div className="relative h-44 overflow-hidden bg-slate-200">
+                        <Image
+                          src={relImg}
+                          alt={rel.title}
+                          fill
+                          sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+                          className="object-cover group-hover:scale-105 transition-transform duration-500"
+                        />
+                      </div>
+                      <div className="p-5 flex-1 flex flex-col justify-between gap-3">
+                        <div>
+                          <h3 className="font-bold text-slate-900 group-hover:text-emerald-600 transition-colors">
+                            {rel.title}
+                          </h3>
+                          {rel.durationDays ? (
+                            <p className="text-xs text-slate-500 mt-1.5">
+                              {rel.durationDays} days
+                            </p>
+                          ) : null}
+                        </div>
+                        <div className="flex items-center justify-between pt-3 border-t border-slate-200/70">
+                          <span className="font-bold text-emerald-700 text-sm">
+                            ${rel.price.toLocaleString()}
+                          </span>
+                          <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-600">
+                            View Details <ChevronRight className="w-3.5 h-3.5" />
+                          </span>
+                        </div>
+                      </div>
+                    </Link>
+                  );
+                })}
+              </div>
+            </div>
+          </section>
+        )}
       </div>
     </PageLayout>
   );

@@ -8,6 +8,9 @@ import InterviewForm from "@/components/InterviewForm";
 export const metadata: Metadata = {
   title: "Our Team | Touch Paradise — Experts in Nepal Trekking",
   description: "Meet the passionate experts behind Touch Paradise Trekking. Our certified guides and dedicated office staff are here to ensure your Himalayan adventure is safe, authentic, and unforgettable.",
+  alternates: {
+    canonical: "/team",
+  },
 };
 
 export default async function TeamPage() {
