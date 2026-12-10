@@ -3,38 +3,6 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   allowedDevOrigins: ['192.168.1.83'],
 
-  async redirects() {
-    return [
-      {
-        source: '/:path*',
-        has: [
-          {
-            type: 'header',
-            key: 'x-forwarded-proto',
-            value: 'http',
-          },
-          {
-            type: 'host',
-            value: 'touchparadise.com.np',
-          },
-        ],
-        destination: 'https://touchparadise.com.np/:path*',
-        permanent: true,
-      },
-      {
-        source: '/:path*',
-        has: [
-          {
-            type: 'host',
-            value: 'www.touchparadise.com.np',
-          },
-        ],
-        destination: 'https://touchparadise.com.np/:path*',
-        permanent: true,
-      },
-    ];
-  },
-
   async headers() {
     return [
       {
