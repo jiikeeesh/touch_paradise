@@ -1,16 +1,50 @@
 import { prisma } from "@/lib/prisma";
 import AdminNav from "@/components/AdminNav";
 import AdminHeaderActions from "@/components/AdminHeaderActions";
-import AdminMessagesClient from "./AdminMessagesClient";
+import AdminMessagesClient, { type DesiredItemMeta } from "./AdminMessagesClient";
 
 export const dynamic = "force-dynamic";
 
 export default async function AdminPage() {
-  const messages = await prisma.contactMessage.findMany({
-    orderBy: {
-      createdAt: "desc",
-    },
-  });
+  const [messages, treks, services] = await Promise.all([
+    prisma.contactMessage.findMany({
+      orderBy: {
+        createdAt: "desc",
+      },
+    }),
+    prisma.trek
+      .findMany({
+        select: {
+          title: true,
+          difficulty: true,
+          region: { select: { name: true } },
+        },
+      })
+      .catch(() => []),
+    prisma.service
+      .findMany({
+        select: {
+          title: true,
+          category: { select: { name: true } },
+        },
+      })
+      .catch(() => []),
+  ]);
+
+  const trekMetaMap: Record<string, DesiredItemMeta> = {};
+  for (const t of treks) {
+    trekMetaMap[t.title.trim().toLowerCase()] = {
+      kind: "trek",
+      region: t.region?.name,
+      difficulty: t.difficulty,
+    };
+  }
+  for (const s of services) {
+    trekMetaMap[s.title.trim().toLowerCase()] = {
+      kind: "service",
+      category: s.category?.name,
+    };
+  }
 
   return (
     <main>
@@ -34,7 +68,7 @@ export default async function AdminPage() {
             <div className="lg:flex-1 w-full min-w-0">
 
           <div className="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
-            <AdminMessagesClient messages={messages} />
+            <AdminMessagesClient messages={messages} trekMetaMap={trekMetaMap} />
           </div>
 
           </div>

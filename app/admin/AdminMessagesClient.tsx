@@ -2,12 +2,203 @@
 
 import { useState } from "react";
 import type { ContactMessage } from "@prisma/client";
-import { Mail, Phone, Calendar, Mountain, Eye } from "lucide-react";
+import {
+  Mail,
+  Phone,
+  Calendar,
+  Mountain,
+  Eye,
+  Sparkles,
+  Compass,
+  Briefcase,
+  HelpCircle,
+} from "lucide-react";
 import DeleteMessageButton from "./DeleteMessageButton";
 import DetailModal from "@/components/DetailModal";
 
+export interface DesiredItemMeta {
+  kind: "trek" | "service";
+  region?: string;
+  difficulty?: string;
+  category?: string;
+}
+
 interface AdminMessagesClientProps {
   messages: ContactMessage[];
+  trekMetaMap?: Record<string, DesiredItemMeta>;
+}
+
+interface TrekBadgeStyle {
+  badgeClass: string;
+  iconClass: string;
+  accentClass: string;
+  kind: "trek" | "service" | "custom" | "other" | "none";
+  label: string;
+  tooltip?: string;
+}
+
+const TREK_COLOR_PALETTE = [
+  {
+    badgeClass: "bg-sky-100 text-sky-900 border-sky-300",
+    iconClass: "text-sky-600",
+    accentClass: "border-l-sky-500",
+  },
+  {
+    badgeClass: "bg-emerald-100 text-emerald-900 border-emerald-300",
+    iconClass: "text-emerald-600",
+    accentClass: "border-l-emerald-500",
+  },
+  {
+    badgeClass: "bg-violet-100 text-violet-900 border-violet-300",
+    iconClass: "text-violet-600",
+    accentClass: "border-l-violet-500",
+  },
+  {
+    badgeClass: "bg-amber-100 text-amber-900 border-amber-300",
+    iconClass: "text-amber-600",
+    accentClass: "border-l-amber-500",
+  },
+  {
+    badgeClass: "bg-teal-100 text-teal-900 border-teal-300",
+    iconClass: "text-teal-600",
+    accentClass: "border-l-teal-500",
+  },
+  {
+    badgeClass: "bg-indigo-100 text-indigo-900 border-indigo-300",
+    iconClass: "text-indigo-600",
+    accentClass: "border-l-indigo-500",
+  },
+  {
+    badgeClass: "bg-rose-100 text-rose-900 border-rose-300",
+    iconClass: "text-rose-600",
+    accentClass: "border-l-rose-500",
+  },
+  {
+    badgeClass: "bg-cyan-100 text-cyan-900 border-cyan-300",
+    iconClass: "text-cyan-600",
+    accentClass: "border-l-cyan-500",
+  },
+  {
+    badgeClass: "bg-blue-100 text-blue-900 border-blue-300",
+    iconClass: "text-blue-600",
+    accentClass: "border-l-blue-500",
+  },
+  {
+    badgeClass: "bg-lime-100 text-lime-900 border-lime-300",
+    iconClass: "text-lime-700",
+    accentClass: "border-l-lime-500",
+  },
+] as const;
+
+const SERVICE_COLOR_PALETTE = [
+  {
+    badgeClass: "bg-orange-100 text-orange-900 border-orange-300",
+    iconClass: "text-orange-600",
+    accentClass: "border-l-orange-500",
+  },
+  {
+    badgeClass: "bg-pink-100 text-pink-900 border-pink-300",
+    iconClass: "text-pink-600",
+    accentClass: "border-l-pink-500",
+  },
+  {
+    badgeClass: "bg-amber-100 text-amber-900 border-amber-300",
+    iconClass: "text-amber-600",
+    accentClass: "border-l-amber-500",
+  },
+] as const;
+
+function hashString(str: string): number {
+  let hash = 0;
+  for (let i = 0; i < str.length; i++) {
+    hash = (hash * 31 + str.charCodeAt(i)) >>> 0;
+  }
+  return hash;
+}
+
+function getDesiredTrekStyle(
+  trek: string | null | undefined,
+  trekMetaMap?: Record<string, DesiredItemMeta>
+): TrekBadgeStyle {
+  const cleaned = trek?.trim();
+  if (!cleaned) {
+    return {
+      badgeClass: "bg-slate-100 text-slate-600 border-slate-300",
+      iconClass: "text-slate-500",
+      accentClass: "border-l-slate-300",
+      kind: "none",
+      label: "Not specified",
+    };
+  }
+
+  const normalized = cleaned.toLowerCase();
+
+  if (normalized.includes("custom")) {
+    return {
+      badgeClass: "bg-fuchsia-100 text-fuchsia-900 border-fuchsia-300",
+      iconClass: "text-fuchsia-600",
+      accentClass: "border-l-fuchsia-500",
+      kind: "custom",
+      label: cleaned,
+      tooltip: "Custom Trek Request",
+    };
+  }
+
+  if (normalized.includes("other") || normalized.includes("not sure")) {
+    return {
+      badgeClass: "bg-stone-200/80 text-stone-800 border-stone-300",
+      iconClass: "text-stone-600",
+      accentClass: "border-l-stone-400",
+      kind: "other",
+      label: cleaned,
+      tooltip: "General / Undecided Inquiry",
+    };
+  }
+
+  const meta = trekMetaMap?.[normalized];
+
+  if (meta?.kind === "service") {
+    const palette =
+      SERVICE_COLOR_PALETTE[hashString(normalized) % SERVICE_COLOR_PALETTE.length];
+    return {
+      ...palette,
+      kind: "service",
+      label: cleaned,
+      tooltip: meta.category ? `Service • ${meta.category}` : "Service Inquiry",
+    };
+  }
+
+  const palette =
+    TREK_COLOR_PALETTE[hashString(normalized) % TREK_COLOR_PALETTE.length];
+  const tooltipParts = [meta?.region, meta?.difficulty].filter(Boolean);
+
+  return {
+    ...palette,
+    kind: "trek",
+    label: cleaned,
+    tooltip: tooltipParts.length > 0 ? tooltipParts.join(" • ") : cleaned,
+  };
+}
+
+function DesiredTrekIcon({
+  kind,
+  className,
+}: {
+  kind: TrekBadgeStyle["kind"];
+  className: string;
+}) {
+  switch (kind) {
+    case "custom":
+      return <Sparkles className={className} />;
+    case "other":
+      return <Compass className={className} />;
+    case "service":
+      return <Briefcase className={className} />;
+    case "none":
+      return <HelpCircle className={className} />;
+    default:
+      return <Mountain className={className} />;
+  }
 }
 
 function buildReviewLink(msg: ContactMessage) {
@@ -24,8 +215,14 @@ function buildReviewLink(msg: ContactMessage) {
   )}`;
 }
 
-export default function AdminMessagesClient({ messages }: AdminMessagesClientProps) {
+export default function AdminMessagesClient({
+  messages,
+  trekMetaMap,
+}: AdminMessagesClientProps) {
   const [selected, setSelected] = useState<ContactMessage | null>(null);
+  const selectedTrekStyle = selected
+    ? getDesiredTrekStyle(selected.trek, trekMetaMap)
+    : null;
 
   if (messages.length === 0) {
     return (
@@ -46,11 +243,13 @@ export default function AdminMessagesClient({ messages }: AdminMessagesClientPro
       <div>
         {/* Mobile View (Cards) */}
         <div className="md:hidden divide-y divide-slate-100">
-          {messages.map((msg) => (
+          {messages.map((msg) => {
+            const trekStyle = getDesiredTrekStyle(msg.trek, trekMetaMap);
+            return (
             <div
               key={msg.id}
               onClick={() => setSelected(msg)}
-              className="p-5 space-y-4 cursor-pointer hover:bg-slate-50/70 transition"
+              className={`p-5 space-y-4 cursor-pointer hover:bg-slate-50/70 transition border-l-4 ${trekStyle.accentClass}`}
             >
               {/* User Info & Date */}
               <div className="flex justify-between items-start gap-2">
@@ -82,12 +281,16 @@ export default function AdminMessagesClient({ messages }: AdminMessagesClientPro
               </div>
 
               {/* Desired Trek */}
-              {msg.trek && (
-                <div className="inline-flex items-center gap-1.5 px-3 py-1 bg-emerald-50 text-emerald-700 text-xs font-medium rounded-full border border-emerald-100">
-                  <Mountain className="w-3.5 h-3.5" />
-                  {msg.trek}
-                </div>
-              )}
+              <div
+                title={trekStyle.tooltip}
+                className={`inline-flex items-center gap-1.5 px-3 py-1 text-xs font-semibold rounded-full border shadow-xs ${trekStyle.badgeClass}`}
+              >
+                <DesiredTrekIcon
+                  kind={trekStyle.kind}
+                  className={`w-3.5 h-3.5 flex-shrink-0 ${trekStyle.iconClass}`}
+                />
+                {trekStyle.label}
+              </div>
 
               {/* Message */}
               <div className="text-sm text-slate-700 bg-slate-50 p-3.5 rounded-xl border border-slate-100">
@@ -134,7 +337,8 @@ export default function AdminMessagesClient({ messages }: AdminMessagesClientPro
                 />
               </div>
             </div>
-          ))}
+            );
+          })}
         </div>
 
         {/* Desktop View (Table) */}
@@ -150,11 +354,13 @@ export default function AdminMessagesClient({ messages }: AdminMessagesClientPro
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {messages.map((msg) => (
+              {messages.map((msg) => {
+                const trekStyle = getDesiredTrekStyle(msg.trek, trekMetaMap);
+                return (
                 <tr
                   key={msg.id}
                   onClick={() => setSelected(msg)}
-                  className="hover:bg-slate-50/80 transition duration-150 cursor-pointer"
+                  className={`hover:bg-slate-50/80 transition duration-150 cursor-pointer border-l-4 ${trekStyle.accentClass}`}
                 >
                   <td className="p-5 align-top">
                     <div className="flex items-start gap-3">
@@ -219,16 +425,16 @@ export default function AdminMessagesClient({ messages }: AdminMessagesClientPro
                     </div>
                   </td>
                   <td className="p-5 align-top">
-                    {msg.trek ? (
-                      <div className="inline-flex items-center gap-1.5 px-3 py-1 bg-emerald-50 text-emerald-700 text-sm font-medium rounded-full border border-emerald-100">
-                        <Mountain className="w-3.5 h-3.5" />
-                        {msg.trek}
-                      </div>
-                    ) : (
-                      <span className="text-slate-400 italic text-sm">
-                        Not specified
-                      </span>
-                    )}
+                    <div
+                      title={trekStyle.tooltip}
+                      className={`inline-flex items-center gap-1.5 px-3 py-1 text-sm font-semibold rounded-full border shadow-xs ${trekStyle.badgeClass}`}
+                    >
+                      <DesiredTrekIcon
+                        kind={trekStyle.kind}
+                        className={`w-3.5 h-3.5 flex-shrink-0 ${trekStyle.iconClass}`}
+                      />
+                      {trekStyle.label}
+                    </div>
                   </td>
                   <td className="p-5 text-sm text-slate-700 align-top">
                     <p className="line-clamp-4">{msg.message}</p>
@@ -249,7 +455,8 @@ export default function AdminMessagesClient({ messages }: AdminMessagesClientPro
                     </div>
                   </td>
                 </tr>
-              ))}
+                );
+              })}
             </tbody>
           </table>
         </div>
@@ -268,10 +475,16 @@ export default function AdminMessagesClient({ messages }: AdminMessagesClientPro
             : undefined
         }
         headerBadge={
-          selected?.trek ? (
-            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 bg-emerald-50 text-emerald-700 text-xs font-semibold rounded-full border border-emerald-100">
-              <Mountain className="w-3 h-3" />
-              {selected.trek}
+          selectedTrekStyle ? (
+            <span
+              title={selectedTrekStyle.tooltip}
+              className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 text-xs font-semibold rounded-full border ${selectedTrekStyle.badgeClass}`}
+            >
+              <DesiredTrekIcon
+                kind={selectedTrekStyle.kind}
+                className={`w-3 h-3 flex-shrink-0 ${selectedTrekStyle.iconClass}`}
+              />
+              {selectedTrekStyle.label}
             </span>
           ) : undefined
         }
